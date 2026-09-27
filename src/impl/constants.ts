@@ -9,7 +9,7 @@
 //    ⚠️ `--check` 必须用**参照 node** 跑：换 node 大版本时 `OPENSSL_VERSION_NUMBER`
 //       必然不同，那是预期的（脚本会单独提示），别为了消掉它重新生成。
 //
-//    目标运行时：v22.22.2 (darwin arm64)
+//    目标运行时：v22.12.0 (darwin arm64)
 //    —— 与 Node.js一致。
 //
 // ── 为什么是「镜像 node」而不是「回报原生库」 ────────────────────────────
@@ -44,7 +44,7 @@
 
 const nodeConstants = {
     // --- OPENSSL_VERSION ---
-    OPENSSL_VERSION_NUMBER: 810549328,
+    OPENSSL_VERSION_NUMBER: 805306608,
 
     // --- SSL_OP ---
     SSL_OP_ALL: 2147485776,
