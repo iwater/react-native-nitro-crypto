@@ -15,4 +15,7 @@ ios/DerivedData
 *.log
 mac/
 rust-bundle/target/
+android/libs/
+ios/Frameworks/
+
 
