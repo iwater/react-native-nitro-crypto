@@ -71,7 +71,7 @@
   "author": "iwater <iwater@gmail.com>",
   "license": "ISC",
   "peerDependencies": {
-    "react-native-nitro-modules": "0.35.0 - 0.37.1"
+    "react-native-nitro-modules": ">=0.35.0 <0.38"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",

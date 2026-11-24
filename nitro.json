@@ -27,5 +27,8 @@
         "extraLibDirs": [
             "./mac"
         ]
-    }
+    },
+    "ignorePaths": [
+        "**/node_modules"
+    ]
 }
