@@ -1,0 +1,572 @@
+{
+  "hash": [
+    {
+      "algorithm": "sha1",
+      "input": "",
+      "expected": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+    },
+    {
+      "algorithm": "sha1",
+      "input": "hello",
+      "expected": "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d"
+    },
+    {
+      "algorithm": "sha1",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "2fd4e1c67a2d28fced849ee1bb76e7391b93eb12"
+    },
+    {
+      "algorithm": "sha256",
+      "input": "",
+      "expected": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "algorithm": "sha256",
+      "input": "hello",
+      "expected": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+    },
+    {
+      "algorithm": "sha256",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592"
+    },
+    {
+      "algorithm": "sha512",
+      "input": "",
+      "expected": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+    },
+    {
+      "algorithm": "sha512",
+      "input": "hello",
+      "expected": "9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca72323c3d99ba5c11d7c7acc6e14b8c5da0c4663475c2e5c3adef46f73bcdec043"
+    },
+    {
+      "algorithm": "sha512",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "07e547d9586f6a73f73fbac0435ed76951218fb7d0c8d788a309d785436bbb642e93a252a954f23912547d1e8a3b5ed6e1bfd7097821233fa0538f3db854fee6"
+    },
+    {
+      "algorithm": "md5",
+      "input": "",
+      "expected": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    {
+      "algorithm": "md5",
+      "input": "hello",
+      "expected": "5d41402abc4b2a76b9719d911017c592"
+    },
+    {
+      "algorithm": "md5",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "9e107d9d372bb6826bd81d3542a419d6"
+    },
+    {
+      "algorithm": "sha384",
+      "input": "",
+      "expected": "38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b"
+    },
+    {
+      "algorithm": "sha384",
+      "input": "hello",
+      "expected": "59e1748777448c69de6b800d7a33bbfb9ff1b463e44354c3553bcdb9c666fa90125a3c79f90397bdf5f6a13de828684f"
+    },
+    {
+      "algorithm": "sha384",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "ca737f1014a48f4c0b6dd43cb177b0afd9e5169367544c494011e3317dbf9a509cb1e5dc1e85a941bbee3d7f2afbc9b1"
+    },
+    {
+      "algorithm": "sha3-256",
+      "input": "",
+      "expected": "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a"
+    },
+    {
+      "algorithm": "sha3-256",
+      "input": "hello",
+      "expected": "3338be694f50c5f338814986cdf0686453a888b84f424d792af4b9202398f392"
+    },
+    {
+      "algorithm": "sha3-256",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "69070dda01975c8c120c3aada1b282394e7f032fa9cf32f4cb2259a0897dfc04"
+    },
+    {
+      "algorithm": "sha3-384",
+      "input": "",
+      "expected": "0c63a75b845e4f7d01107d852e4c2485c51a50aaaa94fc61995e71bbee983a2ac3713831264adb47fb6bd1e058d5f004"
+    },
+    {
+      "algorithm": "sha3-384",
+      "input": "hello",
+      "expected": "720aea11019ef06440fbf05d87aa24680a2153df3907b23631e7177ce620fa1330ff07c0fddee54699a4c3ee0ee9d887"
+    },
+    {
+      "algorithm": "sha3-384",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "7063465e08a93bce31cd89d2e3ca8f602498696e253592ed26f07bf7e703cf328581e1471a7ba7ab119b1a9ebdf8be41"
+    },
+    {
+      "algorithm": "sha3-512",
+      "input": "",
+      "expected": "a69f73cca23a9ac5c8b567dc185a756e97c982164fe25859e0d1dcc1475c80a615b2123af1f5f94c11e3e9402c3ac558f500199d95b6d3e301758586281dcd26"
+    },
+    {
+      "algorithm": "sha3-512",
+      "input": "hello",
+      "expected": "75d527c368f2efe848ecf6b073a36767800805e9eef2b1857d5f984f036eb6df891d75f72d9b154518c1cd58835286d1da9a38deba3de98b5a53e5ed78a84976"
+    },
+    {
+      "algorithm": "sha3-512",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "01dedd5de4ef14642445ba5f5b97c15e47b9ad931326e4b0727cd94cefc44fff23f07bf543139939b49128caf436dc1bdee54fcb24023a08d9403f9b4bf0d450"
+    },
+    {
+      "algorithm": "shake128",
+      "input": "",
+      "expected": "7f9c2ba4e88f827d616045507605853ed73b8093f6efbc88eb1a6eacfa66ef26",
+      "outputLen": 32
+    },
+    {
+      "algorithm": "shake128",
+      "input": "hello",
+      "expected": "8eb4b6a932f280335ee1a279f8c208a349e7bc65daf831d3021c213825292463",
+      "outputLen": 32
+    },
+    {
+      "algorithm": "shake128",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "f4202e3c5852f9182a0430fd8144f0a74b95e7417ecae17db0f8cfeed0e3e66e",
+      "outputLen": 32
+    },
+    {
+      "algorithm": "shake256",
+      "input": "",
+      "expected": "46b9dd2b0ba88d13233b3feb743eeb243fcd52ea62b81b82b50c27646ed5762fd75dc4ddd8c0f200cb05019d67b592f6fc821c49479ab48640292eacb3b7c4be",
+      "outputLen": 64
+    },
+    {
+      "algorithm": "shake256",
+      "input": "hello",
+      "expected": "1234075ae4a1e77316cf2d8000974581a343b9ebbca7e3d1db83394c30f221626f594e4f0de63902349a5ea5781213215813919f92a4d86d127466e3d07e8be3",
+      "outputLen": 64
+    },
+    {
+      "algorithm": "shake256",
+      "input": "The quick brown fox jumps over the lazy dog",
+      "expected": "2f671343d9b2e1604dc9dcf0753e5fe15c7c64a0d283cbbf722d411a0e36f6ca1d01d1369a23539cd80f7c054b6e5daf9c962cad5b8ed5bd11998b40d5734442",
+      "outputLen": 64
+    }
+  ],
+  "hmac": [
+    {
+      "algorithm": "sha1",
+      "key": "secret",
+      "input": "data",
+      "expected": "9818e3306ba5ac267b5f2679fe4abd37e6cd7b54"
+    },
+    {
+      "algorithm": "sha1",
+      "key": "secret",
+      "input": "more data to sign",
+      "expected": "9e63d1d013302cae783da1b17f665864e1883aed"
+    },
+    {
+      "algorithm": "sha1",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "data",
+      "expected": "3193a427b2e3dc04419251c09962107d6f7b8624"
+    },
+    {
+      "algorithm": "sha1",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "more data to sign",
+      "expected": "e81c847fd15bc3ea34c2af75ab3804499f5f6095"
+    },
+    {
+      "algorithm": "sha256",
+      "key": "secret",
+      "input": "data",
+      "expected": "1b2c16b75bd2a870c114153ccda5bcfca63314bc722fa160d690de133ccbb9db"
+    },
+    {
+      "algorithm": "sha256",
+      "key": "secret",
+      "input": "more data to sign",
+      "expected": "be1cb7828b12bc23c358e96d5079ec52023c45a0ea3bccc2309d63a596cc89bd"
+    },
+    {
+      "algorithm": "sha256",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "data",
+      "expected": "c8dd815548cf5e06d0d268207f70c4672704632ceb0f84fe2c4373763d665946"
+    },
+    {
+      "algorithm": "sha256",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "more data to sign",
+      "expected": "91d73bbd43e0cd9c6d5a120fb94e732163372276ef16f3669cb4ab084e47e3a0"
+    },
+    {
+      "algorithm": "sha512",
+      "key": "secret",
+      "input": "data",
+      "expected": "6274071d33dec2728a2a1c903697fc1210b3252221c3d137e12d9f1ae5c8ed53e05e692b05a9eefff289667e2387c0fc0bd8a3d9bd7000782730c856a77a77d5"
+    },
+    {
+      "algorithm": "sha512",
+      "key": "secret",
+      "input": "more data to sign",
+      "expected": "4c53af3be25fb62e143b90326354b20051c394ebb132cdfa995729d917ef5533462ac90546bced54c29ee2d6aa978c560de3ed988a513227b25f9990ce7244c7"
+    },
+    {
+      "algorithm": "sha512",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "data",
+      "expected": "fd654e47881a51643c1dc5a0b5359bc299269a2a018c9aac52bc6f506ba71e359c2d07524e5ef8fa5c24a72ba35caa2b0f4b8644b26bfa4f81c459b9433a6ca5"
+    },
+    {
+      "algorithm": "sha512",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "more data to sign",
+      "expected": "744b9222fffd293237151e31c694cb2e78001282aa87a7e5ac76e4548ecef468dd2b95e894877bbc72a41d1ecc4fdc682c4e198df883b97247c1ce99580ecee3"
+    },
+    {
+      "algorithm": "md5",
+      "key": "secret",
+      "input": "data",
+      "expected": "df08aef118f36b32e29d2f47cda649b6"
+    },
+    {
+      "algorithm": "md5",
+      "key": "secret",
+      "input": "more data to sign",
+      "expected": "411654f1998b27f2d9ed6d09c8043648"
+    },
+    {
+      "algorithm": "md5",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "data",
+      "expected": "7b9dff5b97c2c5be32833081186a7d9e"
+    },
+    {
+      "algorithm": "md5",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "more data to sign",
+      "expected": "34bfca59612ec2818bd1188c739d0d55"
+    },
+    {
+      "algorithm": "sha384",
+      "key": "secret",
+      "input": "data",
+      "expected": "d7d15057b821cfc2f9f0e3e8f8fc093c5f661c4c9215f1d0dfddf6effd547fd6d1587fa8577a553cc49b0e257313ac52"
+    },
+    {
+      "algorithm": "sha384",
+      "key": "secret",
+      "input": "more data to sign",
+      "expected": "58274a1059e75a23efaf71ab305fac825eb12b6d5ccaf70d40c73bbaa49cb209410401aba516c27f0bf4b748f3e3f2ca"
+    },
+    {
+      "algorithm": "sha384",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "data",
+      "expected": "f646f102ae8117e2a576cf55fa39c3894743de42198a4968967b6084f5ef24eb0444dc8b7defc0552dcd925207a2aaf3"
+    },
+    {
+      "algorithm": "sha384",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "more data to sign",
+      "expected": "61f4dfaf7514ddfb281908b38fb337ef2001c5f6680be9baad8aa32da9630cdb10b392d7ff78a6bbbba1479bbf288b88"
+    },
+    {
+      "algorithm": "sha3-256",
+      "key": "secret",
+      "input": "data",
+      "expected": "f23925f371b44c606b8e9d1853dca86516de1071b3cb177839175704a7a368c7"
+    },
+    {
+      "algorithm": "sha3-256",
+      "key": "secret",
+      "input": "more data to sign",
+      "expected": "30a42b61f99db431dd50b084dfc0c6ba48caaa08ed5164f6ca87978d9927e8eb"
+    },
+    {
+      "algorithm": "sha3-256",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "data",
+      "expected": "dcb928ee17f4069a7baf056ffbd959ed4c1f1875b30ac71f0419a7d261966c80"
+    },
+    {
+      "algorithm": "sha3-256",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "more data to sign",
+      "expected": "b675eaea93e4a61f6af738ac7db995fd9458b7b74eb411213242a8a4583c8503"
+    },
+    {
+      "algorithm": "sha3-384",
+      "key": "secret",
+      "input": "data",
+      "expected": "88d54de40c7e635447eb7d1ab0b1a5ef4f750f694ce8d602a58359ae1b0ff9bc959173029a73653039776efcb18795d3"
+    },
+    {
+      "algorithm": "sha3-384",
+      "key": "secret",
+      "input": "more data to sign",
+      "expected": "ea5e72566a0e8dc57e7afe170e21caef90a7712c5ac96544502017f00473f42fd066004a7ccb3a8c29db72e3dee8f8b1"
+    },
+    {
+      "algorithm": "sha3-384",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "data",
+      "expected": "5743e7b43d1ee360fd20b218c7b3e702a66ef47c8d7b295f92c737bc0c4543b949a5aa8b296bcfdb4fcf1874036417fd"
+    },
+    {
+      "algorithm": "sha3-384",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "more data to sign",
+      "expected": "81b2b9798cf79e6dc1c847a0921f9c6f2dfd6b095ad63f221f84ce70be6cfd0c9eda0011834cf3c2224756a0af9042f6"
+    },
+    {
+      "algorithm": "sha3-512",
+      "key": "secret",
+      "input": "data",
+      "expected": "65b70f423f45ba4b0dccd39611e960ab0e8fb3b636b21c1f3549087cb49c75bd80244b08a9056583ecc03d545a768ba27f7e6c2986e815f9f4acc7f5acd10b0f"
+    },
+    {
+      "algorithm": "sha3-512",
+      "key": "secret",
+      "input": "more data to sign",
+      "expected": "3fe51e940214c894f22c251e5c6461ac111632ae72f2239faf6593857b1c54e68e2318b4ad1d2e44895282d64d55d41abbafd94182a57288823d0567e7e555c2"
+    },
+    {
+      "algorithm": "sha3-512",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "data",
+      "expected": "734ac52b0beebc2935394c1d5e5d08e9ed61a68ecc920b0731275033f708b04ce696db957abdfb1a590a09e9d4887bccb8619c6553a5f65e3ac6f0e0927324de"
+    },
+    {
+      "algorithm": "sha3-512",
+      "key": "longer-secret-key-for-hmac-testing",
+      "input": "more data to sign",
+      "expected": "283e90d8182705c023af7672b3b8d096fc5b2d0cc6adb9a71db64d5d612b3fe396bf3e816589b6274dd5cc7bdedc3aa6f972d842b2f189209f893c07f20078c7"
+    }
+  ],
+  "cipher": [
+    {
+      "algorithm": "aes-128-cbc",
+      "key": "f3666fa70e692f3511fb562541b6b8ed",
+      "iv": "9dde77a97c617abbba5fcca83a71c211",
+      "input": "Secret message for aes-128-cbc generated at 1765737193665",
+      "ciphertext": "5516a30a06352ddc74dae41d4ba8bab4e5aa8536346b9be48884a952f69a16385882f6d0300a8861ea55973b33728ea0105a09395fb06f1f9c90d226a4bd21c6"
+    },
+    {
+      "algorithm": "aes-192-cbc",
+      "key": "dd838a100486a6bb0509048eb1720b00e53d4f55b8be7eed",
+      "iv": "87a727e6adde8717d5c4a19a65704d1c",
+      "input": "Secret message for aes-192-cbc generated at 1765737193665",
+      "ciphertext": "a979477af7c78c5ba86efabfd546f787d2100b9f4b4ea7e2f1b60a9c3771190da0a68fe61a6b791c62ce7b1997adb06ef4c4d8ba502d69e1c66aea50241b899c"
+    },
+    {
+      "algorithm": "aes-256-cbc",
+      "key": "aa3fb56c1e2bce18bb1f382815fc5b1ef897929021b11acb0e2e4c378ed563fa",
+      "iv": "74c67573cc3578a1bf4294749a4c8205",
+      "input": "Secret message for aes-256-cbc generated at 1765737193665",
+      "ciphertext": "92a4b4e3f68b323b4cd05d156241caa2a3c7e743016226599768fc2f3cf6e2fffaf8977084b5c31522bc3682eba8997f8bb1266cec6db999491efcd65d4da9a9"
+    },
+    {
+      "algorithm": "aes-128-ctr",
+      "key": "4a0fd239beec1ab7597f41edf09f6621",
+      "iv": "d4361cc6ac42de531807473ddee60f78",
+      "input": "Secret message for aes-128-ctr generated at 1765737193665",
+      "ciphertext": "0fe37a416cbe26df634052485dc257d3bf4d0790e7e66ca1901fdf62b42ce181e09ade34f0fc5a8df1f3608d80bd521e7e6555492be3405f65"
+    },
+    {
+      "algorithm": "aes-192-ctr",
+      "key": "ab7e61e7b63e646b49b35f9bcd6ff6a541d86a591e4d951b",
+      "iv": "446c124e329208e044f69498a5bcc958",
+      "input": "Secret message for aes-192-ctr generated at 1765737193665",
+      "ciphertext": "b1ad1eb7269865c99e8f8c38a5cb420c1e8cd8c10a80501854497b160813590b77220f0ee779af5ae7f201dbf959cae60c9c8ffd4f5f51771d"
+    },
+    {
+      "algorithm": "aes-256-ctr",
+      "key": "66e7f9a82ee814627153d67f8ab6cd968822100fc1d6d5001ed5f35104c722ac",
+      "iv": "2d1487ce153e241b978e4ef6b2918ba5",
+      "input": "Secret message for aes-256-ctr generated at 1765737193665",
+      "ciphertext": "89f507353aeaf4e3f78775fba6b1251efdfa7182b268074e1a0f6cf6ee480e7a4eec9343528f2d0a7c25c4f7ffaebce724f9bacc7db3c83bbc"
+    },
+    {
+      "algorithm": "aes-128-gcm",
+      "key": "3f2436340e524d124918c4dbe24f793f",
+      "iv": "6d06d1e1aed81cdbdd95fb11",
+      "input": "Secret message for aes-128-gcm generated at 1765737193665",
+      "aad": "authenticated data",
+      "ciphertext": "63f23bbb4e7b11851bd8a59c49d4ac44b7668ab3cd8f313e60be15187e415779a7996baf74c65fdedfa17b9528253a95b3bd94ba3ca8d645ad",
+      "tag": "2465c46a7fbd34515f45a863b5f1b3d5"
+    },
+    {
+      "algorithm": "aes-256-gcm",
+      "key": "34ff09d93ca716d8ed1a3a473b2df8555e4ffdf630335a690bb80013e388d2fa",
+      "iv": "3f185014b2aa2eea016bc970",
+      "input": "Secret message for aes-256-gcm generated at 1765737193665",
+      "aad": "authenticated data",
+      "ciphertext": "43fd495522fd8f5e4b7c0e07d51451cfb866697ff5a037ae8afe4447f42e36d2b0bc3725f32672c42ec28449b6268553e9508569e4a001c39f",
+      "tag": "ae5bc7ca7e10d8d5e7cd43a9ceb27137"
+    },
+    {
+      "algorithm": "chacha20-poly1305",
+      "key": "237bf883394037a4458e6f945001c45adec7a550155fe49d429a99050443ebb0",
+      "iv": "e8c76df176414c85bcb24c91",
+      "input": "Secret message for chacha20-poly1305 generated at 1765737193665",
+      "aad": "authenticated data",
+      "ciphertext": "1e88a2bcd8d7919ce240c514c190a9bd15449f8aa20eb39998590903ac88f6c9f1aad7f9a045ffa3af65568ac5033d3dbde03eacb60b3b15246d0852693c95",
+      "tag": "402fab8e1921e43d74197aa00d9aaff0"
+    }
+  ],
+  "sign": [
+    {
+      "algorithm": "sha256",
+      "hash": "sha256",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuryHJ3un6EQcI8PMmmOQ\nSYg66LKrcYRcZ+VDy2aCoguj++DrHob0Kbt8cQVEpOeQ62GDn+3bXeHOJPv4C35B\nEuq75YUz5GvlZ3SeifYHqp0wr5SI9aGKFr6DGmyANeNw77ulN0L6nQqD7pzsMq9a\ncVkDHezpShxxv9YZoDRyZHoC9eHaLDFc9G5FbmOsWv7Zql+Ygcd86RS7/BVvWHNy\njLDCbEpqsMlalMH1MBxBAcE9sETGCjDrsx7IZAdrNldGwUw42xabhLhPjDH2muMV\ncFdnYy07XPd4NWsRiesfoCxdTX0Lu7rKVH2/BU6EwM+TvVAtcRNcWkGQ/2zMZa9b\nFQIDAQAB\n-----END PUBLIC KEY-----\n",
+      "input": "Data to be signed",
+      "signature": "a7cfecce69a6c1ac3a600d5ed5751cb8c95457e4e18da7b44ab8e186feb4c8a8e99a78f270c754ae91d6aa7efac3b90f63ee9fcda6fcca7f618e609612d92a2eeea2a085f6104922a3b7d757772c2ecaa059b16248984e7c6b3b4a0cd56ee9a1798af796ec546eda0b9d119144f0fa1938a7b483bd3fa6775fb7289018fb6bc4005e7483812565b3068c6324be83e62f7f928ec314f9d75bee08c32e781de14acdcab93daf324a24009e4762084aefefedc162f7718179d3123d5dea43c220e2079130d3acd9dfa445c0aadc8e5046a9e886c510a765779410ef7aa402f815351067243492839c3ecd3badbf14b558bf90ae18668c80fce1d5e6072bac4a983c"
+    },
+    {
+      "algorithm": "rsa-pss-sha256",
+      "hash": "sha256",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApm5KWtiMXJWj9aBuB2Vd\nyHypcY427hzFRCXB5gAoAmW6ojHy33zO4aBKPi/KtuPGinKaN8p8FaAzApjM/Jqo\ntQSI2s20n++Hz2YpXAMESFcZLK1RLziGK75Mori7i0n92ZdUp/KKiNIAUbip7tLZ\nz6MsYgL9pNq4NPGBSENF0l+A8MmJqbf/idmnOhfaajF9e63jQhgOUrOcfuiSKQt6\nR1n4yvfBsO2xJoG1yELRCONSu1wt4rfibeP54nBiphdyNNXlxMyFiYv6+xmagdv1\n6z6XtiRoLpN9enEpYFA1VlOiz20euFSt3WVzBZ/twd5pT8eRROKUxV7/5xmiEyS9\nBQIDAQAB\n-----END PUBLIC KEY-----\n",
+      "input": "Data to be signed",
+      "signature": "47ea170fc3f9e0206135dae62a094816553e4ae0b0df2478c85b117013d315b7b12667e4ca465120043adac4edbe2b27d5905b34d91a9c64ea1b224e7727d07666577f3efccb398ef6011ab4623820b15dc5a7aa730c455a381c94da20f12308b477271bd0b4c8476fda975898200df4926b7fa9b7e87f8494931d9b6c10faa8949ca2990f709f550ab802a96781867ebea51fc8053e8b8f69be3da7e9032f29e9f77075668f05440a5945a9fec7a8b9850a7694231cdf8f94b59e8ada2c7105543c767b15c1df2a9fc4496f938784c6d66c403c3202c3775366a452dc18881f073b414c5ce2802e8ff4247debbe9ca29fdf302663f7b6aaa191ead82b696112"
+    },
+    {
+      "algorithm": "ecdsa-sha256",
+      "hash": "sha256",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEJF2IB4vPcwZb7Tn4LyJa9G9MtfDq\noQRGR9N63XTsRHBiIXlsdYk/dzosGSViFwR/TS+oFH8RP08Q73UJ1nIucg==\n-----END PUBLIC KEY-----\n",
+      "input": "Data to be signed",
+      "signature": "304402202179999df4c4dee536205fdb264bdc024e8556f18564a307f0c6aeb8c0e6f82402202f927455d2ad41f4d0a7197b5d19265a80894b3d0cce3c39df29414c9240316f"
+    },
+    {
+      "algorithm": "ed25519",
+      "hash": null,
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA8NdivwC2tVv6DSv5pSV1ctBHQ0OWKa2nRfvR4KAUYME=\n-----END PUBLIC KEY-----\n",
+      "input": "Data to be signed",
+      "signature": "3cda261f7ff747cf874b2b26aee0c8d48ee525ee227dae3a7828559e1c0f883821fef05270cc16e3b57c3a9fdb54631c832c2ea1fa3480e5f54ad57c79ffd709"
+    },
+    {
+      "algorithm": "ed448",
+      "hash": null,
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMEMwBQYDK2VxAzoA86zL5JcLymShkhf15Wnk21qp/61V9t4JwiOtwpUUW8bUwEzy\nbo6bVKslR0B06d/d7cgoPbjXhE8A\n-----END PUBLIC KEY-----\n",
+      "input": "Data to be signed",
+      "signature": "3b32fab452242f52a2998879c116314cd6cf91fbf1a86f1b117fedb23a47bb92c598962710e6786f32bbd2e2873a79436e078f60ac12cc7f802cf302fa192bbcadb28c47c0ce5a7bd1778005cca471c44943c06d45b4cc2658b94a4d0d9216038a451fab99773f11496b0c1e058088d83100"
+    }
+  ],
+  "kdf": [
+    {
+      "algorithm": "pbkdf2",
+      "params": {
+        "password": "password",
+        "salt": "salt",
+        "iterations": 1000,
+        "keylen": 32,
+        "digest": "sha256"
+      },
+      "expected": "632c2812e46d4604102ba7618e9d6d7d2f8128f6266b4a03264d2a0460b7dcb3"
+    },
+    {
+      "algorithm": "scrypt",
+      "params": {
+        "password": "password",
+        "salt": "salt",
+        "N": 16384,
+        "r": 8,
+        "p": 1,
+        "keylen": 32
+      },
+      "expected": "745731af4484f323968969eda289aeee005b5903ac561e64a5aca121797bf773"
+    }
+  ],
+  "asymmetric_enc": [
+    {
+      "algorithm": "rsa-oaep",
+      "publicKey": "30820122300d06092a864886f70d01010105000382010f003082010a0282010100aac612949736c6ab25604899fa242e460dfd6f958a46adbcaa89c36ce432410de309ce51518817ce8db82ea993cddf3bebf7abecd9887ae3d471f0365c34d8297526746d276ffdf39bd27172438e7912aba67f7d8d850dc49ece7f069528cb774c61e93fbb9800a8737ea850d0e39c2af25a5ee1688fcaae0a1843e65951fce5288e8d9059373ef09afeeaae83252d76121e5f5df413d8de0419b10abf0641d390e75952a6910c7b15a8d36d8d0dc4f78109a34a67c4a17fcc60c0db6b7306b50b4b44b17dfbd85555255183e694db18dfd653363c84b775eb818c10db47470226f1f4a98d4d23dc9490eeb484f139d3e0752c7268c66fde7d00c5bd72a7dee90203010001",
+      "privateKey": "308204be020100300d06092a864886f70d0101010500048204a8308204a40201000282010100aac612949736c6ab25604899fa242e460dfd6f958a46adbcaa89c36ce432410de309ce51518817ce8db82ea993cddf3bebf7abecd9887ae3d471f0365c34d8297526746d276ffdf39bd27172438e7912aba67f7d8d850dc49ece7f069528cb774c61e93fbb9800a8737ea850d0e39c2af25a5ee1688fcaae0a1843e65951fce5288e8d9059373ef09afeeaae83252d76121e5f5df413d8de0419b10abf0641d390e75952a6910c7b15a8d36d8d0dc4f78109a34a67c4a17fcc60c0db6b7306b50b4b44b17dfbd85555255183e694db18dfd653363c84b775eb818c10db47470226f1f4a98d4d23dc9490eeb484f139d3e0752c7268c66fde7d00c5bd72a7dee902030100010282010008f56718206ea1316d3e85d07e0cd3d89cf7449945adbb838036c5e7ba78e06cc812459e82766f3948b9f6c8b2964435b28545a1a12fc5b299fc782b81decbd030f3197c786b299953fd50323c550708f1b4444fe3d2ad0c39807fad6ab9bf22bd010de967ffeb58eae6241249430778414a785bbece7c45710620d9bea9cc686b1615ca8ff136aca4729a01ae4008d888f75e0c77104b3929689a94ec437dbfdaf7d859e45b150352b23e368f48fea6fda18a0801063006fc3f0850c42e535fbc2545da2d41b2c3d8b87f1125934e187f5d1ed62095767f41566fa909e27f817e032280138909b37cde84fe6f3813fe0c7fc37b7a4cb719f512f298acfd450102818100e56899cbd95f4123e93f36ee9ea846b2baad0add36ba19be44c5ad601623db2c7e2552b33f9a99beef046c77c8d92e909851c864eb4f0ad620fff1475a7980103ceda3f58b2b390a243f47d33bc52c2c74f4514dfba48c665daf18f3e1af0f61f538efa3513044b6de15cec46e01ea2bbb2867cbd8722ae22ed15f1ced1d7dd902818100be918f0c00adf2f05a3ce9c9b3cf9f169a9d56012d952553869b0d3ba606244801a76b5091a19bcec9befde8b2d083efbfb984b41d2243077898050e97f79f8270c43c8ca836a2283b72570214a99552c4b65b9d896e9b97fb01958dbe81a051e56d540340f1bd99ae9663544ca87b6e53a10f77852541103f85f33d3866ef91028180098d7e81ff8e38df2ef243ee51cafe0ea939556f7abceb1f822b9d1998326c090143ba9ade3628dacb872aa11e4af4e66e81514fea80831a018bc6d74acc2e69feaf829951ef3dd3cf48974c137c1567d082eff3c85bc4c0ea7bc5153abb986f62cfb922dad9a0b2e0b295c696321c372ff6f1c38a42cec8565cbf922bc983990281810083592a6258798cafd35296c51a75692e984507896a54995497bb79047aeb52c87ab35d493c074aafdde81173f903b55c6326486c28847bf4c34eec756193205334cc5cfb89d9962ceac4656a1eb9c01d3b4e8198f4a7d3008ed649b157f45a7ef80641d8b843a6ae2d62a475ef1c556ef69f555cc8dda399c25ede077d3f9db102818100b36455200da90f2c5fd503c4a2ac9160f13791fc7f71a13fcab900ee9ff843d985d49cac1c9e52d4da0848a53b8ecb8b450f590b338edaee8f0c236a1fe7bc1c5ea20f08abe7e63940c45f31204a46c714d0e790be85788327accc28a029439a857e5066dec2901de8e164d375d57659f60154e500eaf31824810efeb46695d4",
+      "plaintext": "Hello, RSA-OAEP World!",
+      "ciphertext": "9d8b182297357bab875d48f4a302c2bc595c5c331a2651ce1ae72efe62175c34b58dd517d780b7aa06a6c41e61a6ff5b553bf8a1874b6ce7b0eb2aff7c9e59eff6da1b6b936e3d9d82d732ddc6182cbf4326e9226f3f6154ab53590b6f00568bed3ba999f48a3318014c1aa98db89e72df4f1200c4ca820946ecad68ac0727a6115a37ca10a1c342217ce1a70d6aacfcb43f259bc3a9d8246bc4497fa06980e6c2bd93a3fe5295a1563cc69e35010b3b9dcab1bf7151ba607d7860d921a9efcf67a7a519cccd95400367e9116af0491ef669db9f66d0c8ea3084240e0f164f0db419cc3243396480b23a83164d18b071db28c76126695c39a9ae6fcb01f467f0",
+      "padding": 4
+    }
+  ],
+  "key_agreement": [
+    {
+      "algorithm": "p-256",
+      "alicePriv": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b02010104206aaf3937f58eb2cc4b99722009b1c291eb41e3b8d0837a0c6c2e64a2dd4636cda14403420004aad74c969a5a1411edeb08092a5b377f1ef00b7ef8ef92cf7c9a226ddd9632d3cb6399c34f0f76098d6768c30423de8f780c797e3af4074ead43311e99028436",
+      "alicePub": "3059301306072a8648ce3d020106082a8648ce3d03010703420004aad74c969a5a1411edeb08092a5b377f1ef00b7ef8ef92cf7c9a226ddd9632d3cb6399c34f0f76098d6768c30423de8f780c797e3af4074ead43311e99028436",
+      "bobPriv": "308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b0201010420d6beb006d93de6beb0d318e0f905810e34eb3c78bac6acdfe10c9000bf013ccba14403420004c91fd71e462718ca334eeb274142a0dcec1cefed4e3e30b157f4978fd8fb341f0fc1f7f1e16223882b271ae3f0a6fee4d9afb6f281c6ab6d5f83c0b9dbfc631f",
+      "bobPub": "3059301306072a8648ce3d020106082a8648ce3d03010703420004c91fd71e462718ca334eeb274142a0dcec1cefed4e3e30b157f4978fd8fb341f0fc1f7f1e16223882b271ae3f0a6fee4d9afb6f281c6ab6d5f83c0b9dbfc631f",
+      "sharedSecret": "42c46f603bf4fe540eb2db999bcd68f68ffd88e34f23e1f1e2068220e1912bd8"
+    },
+    {
+      "algorithm": "x25519",
+      "alicePriv": "302e020100300506032b656e0422042010f9af759b1b85e3db686b136b0afd81bec1d27676a3c6871c887ade54b6cd53",
+      "alicePub": "302a300506032b656e0321002112930c3b43eaa2ecdebb73636e673f22be059db89f0d14d4d63a3119e9d823",
+      "bobPriv": "302e020100300506032b656e04220420a02189593195f5f4f3e62b1b79b315ed1a2e1c1ec90f2e0d83b1f7daec3ceb7b",
+      "bobPub": "302a300506032b656e032100a897ce906fe07e0fb880dfec95186aa325ad747d8816f680f6ff71c8904b2960",
+      "sharedSecret": "2ee1f3eb4b1e6f65bd608b1c5e4a4be4745e72d07def7e330633f0fc79327e77"
+    },
+    {
+      "algorithm": "x448",
+      "alicePriv": "3046020100300506032b656f043a043814cbb768508b370c9a97d892a4e3dceee9f7a26b96de9fe20c81ddbe3e031bf6f3dd4fd20e4684050f900c01fbedbb067b7b4e2b440e60d2",
+      "alicePub": "3042300506032b656f033900acaf4b7aa09f094765827c9f4547806978978e5d05672a44e93a82912767578a707905984731549583cb5899fe455f57d0ede121ce8ac476",
+      "bobPriv": "3046020100300506032b656f043a043890dc8cff0b2b38132070d988a975690b1789bc3d3c38ff7f9c0ee32ccbddadc50ac2912789542008238a9cc2c29b88ee348c165e4d5f8c99",
+      "bobPub": "3042300506032b656f0339004003dc74286c17183d8d0f360695d3f4221962c179e901a56106cd2bf046e49b747889d4e21eb0762b500747c2be8a7fc2ac969cd368d9aa",
+      "sharedSecret": "e46cabb5a1eba0e70b8caf139cecb55b1f4725eb2221efe9d6824dc258bc109e505c6f30b08040c11b0ccf895ba5a568c328a682d2865713"
+    }
+  ],
+  "aes_kw": [
+    {
+      "algorithm": "aes-128-kw",
+      "kek": "aab3b6f9e061940871364fe9f6771d30",
+      "key": "8c87d760a1a7a2b27ec71ac74f6fc161",
+      "wrapped": "0dc9335f11f0dff640c698be6013bc05a1f79aa0d66e43f7"
+    },
+    {
+      "algorithm": "aes-256-kw",
+      "kek": "3e66f6409a9505859ff2fa99c16b55f98d7432a6a72c7bec956289e6c6f21a5c",
+      "key": "e8bb6293b148baac174590ef7a0c9bb1d72c64e44217a0af3787b92e41e6b9a4",
+      "wrapped": "3b4f957383d86253c9bba9a3b939a9851d69ffae766a008486e5cae0b56dc2d314dad116b8c255d6"
+    }
+  ],
+  "x509": [
+    {
+      "pem": "-----BEGIN CERTIFICATE-----\nMIIDBzCCAe+gAwIBAgIUOJL6XJDKV9jiC7Y9YJrxTUCtrLgwDQYJKoZIhvcNAQEL\nBQAwEzERMA8GA1UEAwwIVGVzdENlcnQwHhcNMjUxMjE0MTgzMzEzWhcNMjYxMjE0\nMTgzMzEzWjATMREwDwYDVQQDDAhUZXN0Q2VydDCCASIwDQYJKoZIhvcNAQEBBQAD\nggEPADCCAQoCggEBAMAJegjUnZchGqctBZsPoFC9eI4edfS+yne/4IWPLXDP+/h/\nQBr98qlsXzjY5aD7feljUPEfKD1CAqhV/oTzFatxSp/e4awb5iYm2myEfu9ZQX03\niXH2wl6stL0w9hqAxRQ9lgKa6dG5Cz6mV28e8RwqzpgGr+wiu3wS8dWFlvBN/Aqy\nqw68sa0supvpo8C59BPpGrEa+XQpgUHx7qYNHP+rt2BwcRZX8blOa5G5O85tFlNJ\ndP2InGBkI1Z59lo6cNhBXmweugI7JM39R4bAIRPd2vKHBldXlR1QPThtI6cDYcWM\n9Y55yK0ubPtRF4Ecfof+fCVSZH8UTnwa3iC1EF0CAwEAAaNTMFEwHQYDVR0OBBYE\nFA2BLkGFwa/89KER9KnWhKN9wrdIMB8GA1UdIwQYMBaAFA2BLkGFwa/89KER9KnW\nhKN9wrdIMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggEBAJceeHJ4\nhHP785L4t+DsWUZLolayt4xEC1IMsRUzrt8YHP9x7dkJZQHOO4Xd7PYngbXnlb45\nMiE5JHkMDFuO52pftA7pk747OiBzk615JVWHjqoEt6Xu8XUpQ/u7HpeUn6/WiRcO\nJxvg2ypWh6TpswRzvxR2smAyoYn1tE+zNWPe2abHSyrIPHLghFBxKPQRHgbMbNX4\nbOGI8EdPRPCig7Ihaiopta9mF4AkjNspD4SSZOPnNvgYOKiNvV3yHf8m1GgFacje\nYeenUjJFVMVf9bjNjm6gWLHDPwenM6pDJUBX2WV2X98seEEtwH/rjrwAke+m8gyE\nE9g9cDYfF9bv3yQ=\n-----END CERTIFICATE-----\n",
+      "subject": "CN=TestCert",
+      "issuer": "CN=TestCert",
+      "fingerprint": "80:4A:A0:3E:86:C3:32:EA:8C:2C:75:CA:01:CD:AC:1F:BD:DC:4A:AC",
+      "fingerprint256": "4F:80:24:D3:2F:38:0E:0C:F7:18:93:6C:27:95:D5:07:47:7A:DF:5C:70:70:EB:CA:AE:0C:11:8B:9C:98:8D:1E",
+      "serialNumber": "3892FA5C90CA57D8E20BB63D609AF14D40ADACB8",
+      "validFrom": "Dec 14 18:33:13 2025 GMT",
+      "validTo": "Dec 14 18:33:13 2026 GMT",
+      "checkHost": "example.com",
+      "checkEmail": "test@example.com",
+      "checkIp": "127.0.0.1"
+    }
+  ],
+  "spkac": [],
+  "dh_details": [
+    {
+      "prime": "f12b75825a2fa775f385a7f0d1e95563f33137ba91e7a9ea0dac5e35cb9d916f7e132c60ff5fd6137cfedb3a1736340a9fe5654dcd5551314274bcb3b902b557",
+      "generator": "02",
+      "privateKey": "16f0c33fa4cbe5a3929c09514ded7495",
+      "publicKey": "3986340a99db9bfc6c8f476c456a8756a7c327f2ed80544ffa88e444dba9779c82a5f71df973ffcadcbeed28fa9712700a5052611c689007e7639a24f4ea720b"
+    }
+  ],
+  "aead_enc": [
+    {
+      "algorithm": "aes-256-gcm",
+      "key": "f6e1344dd75247b6606263bf044304bbe026954d74176054a64e9e9af182d0a3",
+      "nonce": "3732f73dadeea9815483ddb0",
+      "aad": "61757468656e746963617465642064617461",
+      "plaintext": "Secret AEAD message",
+      "ciphertext_with_tag": "f3d86c81ad6637b9cdd18006d222fd05a349d45598e91094cf5ae14a2a3d59c2a3f9b3",
+      "tag_len": 16
+    }
+  ]
+}

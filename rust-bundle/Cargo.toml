@@ -1,0 +1,95 @@
+[package]
+name = "rn-node-crypto"
+version = "0.1.0"
+edition = "2021"
+description = "Node.js compatible crypto module for React Native implemented in Rust"
+authors = ["iwater <iwater@gmail.com>"]
+license = "ISC"
+
+[lib]
+name = "rn_node_crypto"
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+libc = "0.2"
+sha2 = "0.10"
+sha1 = "0.10"
+sha3 = "0.10"
+md-5 = "0.10"
+ripemd = "0.1"
+blake3 = "1.5"
+hmac = "0.12"
+pbkdf2 = { version = "0.12", features = ["simple"] }
+num-bigint = { version = "0.4", features = ["rand"] }
+num-traits = "0.2"
+rand = "0.8"
+hex = "0.4"
+base64 = "0.21"
+aes = "0.8"
+cbc = "0.1"
+ctr = "0.9"
+cipher = "0.4"
+rsa = { version = "0.9", features = ["std", "pem", "sha2", "sha1"] }
+der = { version = "0.7", features = ["derive"] }
+spki = { version = "0.7", features = ["std", "pem"] }
+pkcs1 = { version = "0.7", features = ["std", "pem"] }
+pkcs8 = { version = "0.10", features = ["std", "pem"] }
+digest = "0.10"
+
+# ECDSA and ECDH support
+p256 = { version = "0.13", features = ["ecdsa", "ecdh", "pem"] }
+p384 = { version = "0.13", features = ["ecdsa", "ecdh", "pem"] }
+p521 = { version = "0.13", features = ["ecdsa", "ecdh", "pem"] }
+k256 = { version = "0.13", features = ["ecdsa", "ecdh", "pem"] }
+ecdsa = { version = "0.16", features = ["signing", "verifying"] }
+elliptic-curve = { version = "0.13", features = ["pem"] }
+
+
+generic-array = "0.14"
+const-oid = "0.9"
+x509-cert = { version = "0.2", features = ["pem"] }
+scrypt = { version = "0.11", features = ["simple"] }
+ed25519-dalek = { version = "2.1", features = ["pem", "pkcs8"] }
+x25519-dalek = { version = "2.0", features = ["static_secrets"] }
+
+# Ed448 support
+ed448-goldilocks-plus = { version = "0.16", features = ["signing", "pkcs8"] }
+
+# X448 key exchange
+x448 = "0.6"
+
+# Post-quantum cryptography (FIPS 203/204)
+fips204 = "0.4"    # ML-DSA (Module-Lattice Digital Signature Algorithm)
+ml-kem = "0.1"     # ML-KEM (Module-Lattice Key Encapsulation Mechanism)
+kem = "=0.3.0-pre.0"   # KEM traits (strictly pinned for ml-kem 0.1 compatibility)
+hybrid-array = "0.2"  # Array type for ml-kem
+
+# AEAD ciphers
+aes-gcm = "0.10"
+chacha20poly1305 = "0.10"
+ocb3 = "0.1"
+
+# AES Key Wrap (RFC 3394)
+aes-kw = { version = "0.2", features = ["std"] }
+
+# DSA support
+dsa = { version = "0.6", features = ["std"] }
+argon2 = { version = "0.5", features = ["std"] }
+blake2 = "0.10"
+sm3 = "0.4"
+ccm = "0.5"
+cfb-mode = "0.8"
+ofb = "0.6"
+xts-mode = "0.5"
+ecb = "0.1"
+
+[dev-dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = "z"     # 优化代码尺寸
+lto = true          # 启用链接时优化
+codegen-units = 1   # 降低代码生成单元数以提高优化效果
+panic = "abort"     # panic 时直接终止，不进行栈展开
+strip = true        # 自动剥离符号表 (这就是类似 strip 命令的功能)
