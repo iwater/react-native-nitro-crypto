@@ -50,25 +50,30 @@ function expectedAesKeyLength(algorithm: string): number | null {
 }
 
 function validateCipherParams(algorithm: string, keyAb: ArrayBuffer, ivAb: ArrayBuffer): void {
+    if (!native.listCiphers().includes(algorithm)) {
+        const err = new Error('Unknown cipher') as Error & { code: string }
+        err.code = 'ERR_CRYPTO_UNKNOWN_CIPHER'
+        throw err
+    }
     const keyLen = keyAb.byteLength
     const ivLen = ivAb.byteLength
     const expectedKeyLen = expectedAesKeyLength(algorithm)
 
     if (expectedKeyLen !== null && keyLen !== expectedKeyLen) {
-        const err = new RangeError(`Invalid key length: expected ${expectedKeyLen} bytes, got ${keyLen}`) as RangeError & { code: string }
+        const err = new RangeError('Invalid key length') as RangeError & { code: string }
         err.code = 'ERR_CRYPTO_INVALID_KEYLEN'
         throw err
     }
 
     if (algorithm.endsWith('-cbc') || algorithm.endsWith('-ctr')) {
         if (ivLen !== 16) {
-            const err = new RangeError(`Invalid IV length for ${algorithm}: expected 16 bytes, got ${ivLen}`) as RangeError & { code: string }
+            const err = new TypeError('Invalid initialization vector') as TypeError & { code: string }
             err.code = 'ERR_CRYPTO_INVALID_IV'
             throw err
         }
     } else if (algorithm.endsWith('-gcm')) {
         if (ivLen <= 0) {
-            const err = new RangeError(`Invalid IV length for ${algorithm}: expected > 0 bytes, got ${ivLen}`) as RangeError & { code: string }
+            const err = new TypeError('Invalid initialization vector') as TypeError & { code: string }
             err.code = 'ERR_CRYPTO_INVALID_IV'
             throw err
         }
@@ -221,7 +226,14 @@ export class Decipheriv extends Transform {
             throw new Error('Trying to add data in unsupported state')
         }
         this.isFinalized = true
-        const resultAb = this.nativeDecipher.final()
+        let resultAb: ArrayBuffer
+        try {
+            resultAb = this.nativeDecipher.final()
+        } catch {
+            const err = new Error('error:1C800064:Provider routines::bad decrypt') as Error & { code: string }
+            err.code = 'ERR_OSSL_BAD_DECRYPT'
+            throw err
+        }
         const resultBuf = Buffer.from(resultAb)
 
         if (outputEncoding === 'hex') return resultBuf.toString('hex')

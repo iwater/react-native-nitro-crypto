@@ -53,7 +53,11 @@ export class Hmac extends Transform {
 
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding): this {
-        if (this.isFinalized) throw new Error('Digest already called')
+        if (this.isFinalized) {
+            const err = new Error('Digest already called') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_HASH_FINALIZED'
+            throw err
+        }
 
         let ab: ArrayBuffer
         if (typeof data === 'string') {
@@ -61,8 +65,15 @@ export class Hmac extends Transform {
             ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
         } else if (Buffer.isBuffer(data)) {
             ab = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)
-        } else {
+        } else if (data instanceof ArrayBuffer) {
             ab = data
+        } else if (ArrayBuffer.isView(data)) {
+            const view = data as ArrayBufferView
+            ab = view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength) as ArrayBuffer
+        } else {
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data === null ? 'null' : typeof data}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
         }
 
         this.nativeHmac.update(ab)
@@ -72,7 +83,11 @@ export class Hmac extends Transform {
     digest(): Buffer
     digest(encoding: 'hex' | 'base64'): string
     digest(encoding?: 'hex' | 'base64'): Buffer | string {
-        if (this.isFinalized) throw new Error('Digest already called')
+        if (this.isFinalized) {
+            const err = new Error('Digest already called') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_HASH_FINALIZED'
+            throw err
+        }
 
         const hashAb = this.nativeHmac.digest()
         this.isFinalized = true // Native object is consumed/invalidated

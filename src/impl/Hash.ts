@@ -10,6 +10,7 @@ export type HashAlgorithm = 'sha1' | 'sha224' | 'sha256' | 'sha384' | 'sha512' |
 export class Hash extends Transform {
     private chunks: ArrayBuffer[] = []
     private outputLength: number | undefined
+    private isFinalized = false
     /** 已折到底层的算法名（构造期由 `native.hashBase` 解析）。 */
     private algorithm: HashAlgorithm
 
@@ -44,6 +45,11 @@ export class Hash extends Transform {
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding): this {
+        if (this.isFinalized) {
+            const err = new Error('Digest already called') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_HASH_FINALIZED'
+            throw err
+        }
         let ab: ArrayBuffer
         if (typeof data === 'string') {
             const buf = Buffer.from(data, inputEncoding || 'utf8')
@@ -54,7 +60,9 @@ export class Hash extends Transform {
             // Handles Buffer, Uint8Array, and any other TypedArray
             ab = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
         } else {
-            ab = data as ArrayBuffer
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data === null ? 'null' : typeof data}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
         }
         this.chunks.push(ab)
         return this
@@ -63,6 +71,12 @@ export class Hash extends Transform {
     digest(): Buffer
     digest(encoding: 'hex' | 'base64'): string
     digest(encoding?: 'hex' | 'base64'): Buffer | string {
+        if (this.isFinalized) {
+            const err = new Error('Digest already called') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_HASH_FINALIZED'
+            throw err
+        }
+        this.isFinalized = true
         // Combine all chunks
         const totalLength = this.chunks.reduce((sum, ab) => sum + ab.byteLength, 0)
         const combined = new Uint8Array(totalLength)
@@ -160,6 +174,11 @@ export class Hash extends Transform {
     }
 
     copy(options?: any): Hash {
+        if (this.isFinalized) {
+            const err = new Error('Digest already called') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_HASH_FINALIZED'
+            throw err
+        }
         const newHash = new Hash(this.algorithm)
         // detailed copy of internal state
         newHash.chunks = this.chunks.slice()

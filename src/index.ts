@@ -328,7 +328,17 @@ export function generateKey(type: 'hmac' | 'aes', options: { length: number }, c
         throw err
     }
     if (type !== 'hmac' && type !== 'aes') {
-        const err = new TypeError(`The argument 'type' must be one of: 'hmac', 'aes'. Received '${type}'`) as TypeError & { code: string }
+        const err = new TypeError(`The argument 'type' must be a supported key type. Received '${type}'`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_VALUE'
+        throw err
+    }
+    if (!options || typeof options !== 'object') {
+        const err = new TypeError(`The "options" argument must be of type object. Received ${fmtReceived(options)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (type === 'aes' && options.length !== 128 && options.length !== 192 && options.length !== 256) {
+        const err = new TypeError(`The property 'options.length' must be one of: 128, 192, 256. Received ${options.length}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_VALUE'
         throw err
     }
