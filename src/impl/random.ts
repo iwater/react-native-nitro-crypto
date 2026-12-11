@@ -2,11 +2,25 @@ import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import { prepareBuffer, toArrayBuffer } from './utils'
 
+function formatReceived(val: any): string {
+    if (val === null) return 'null'
+    if (val === undefined) return 'undefined'
+    if (typeof val === 'string') return `type string ('${val}')`
+    if (typeof val === 'number') return `type number (${val})`
+    if (typeof val === 'boolean') return `type boolean (${val})`
+    return `type ${typeof val}`
+}
+
 export function randomBytes(size: number): Buffer
 export function randomBytes(size: number, callback: (err: Error | null, buf: Buffer) => void): void
 export function randomBytes(size: number, callback?: (err: Error | null, buf: Buffer) => void): Buffer | void {
+    if (callback !== undefined && typeof callback !== 'function') {
+        const err = new TypeError(`The "callback" argument must be of type function. Received ${formatReceived(callback)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
     if (typeof size !== 'number' || Number.isNaN(size)) {
-        const err = new TypeError(`The "size" argument must be of type number. Received ${size}`) as TypeError & { code: string }
+        const err = new TypeError(`The "size" argument must be of type number. Received ${formatReceived(size)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
@@ -135,10 +149,21 @@ export function randomInt(minOrMax: number, maxOrCallback?: number | ((err: Erro
         cb = maxOrCallback
         min = 0
         max = minOrMax
-    } else if (typeof maxOrCallback === 'number') {
+    } else if (maxOrCallback !== undefined) {
         min = minOrMax
-        max = maxOrCallback
+        max = maxOrCallback as number
         cb = callback
+    }
+
+    if (!Number.isSafeInteger(min)) {
+        const err = new TypeError(`The "min" argument must be a safe integer. Received ${formatReceived(min)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isSafeInteger(max)) {
+        const err = new TypeError(`The "max" argument must be a safe integer. Received ${formatReceived(max)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
     }
 
     const range = max - min
@@ -173,7 +198,7 @@ export function getRandomValues<T extends ArrayBufferView>(array: T): T {
 export function randomUUID(options?: { disableEntropyCache?: boolean }): string {
     if (options !== undefined) {
         if (options === null || typeof options !== 'object') {
-            const err = new TypeError(`The "options" argument must be of type object. Received ${options}`) as TypeError & { code: string }
+            const err = new TypeError(`The "options" argument must be of type object. Received ${formatReceived(options)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
@@ -195,8 +220,8 @@ export function randomUUID(options?: { disableEntropyCache?: boolean }): string 
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
-export function secureHeapUsed(): { total: number; min: number; used: number } {
-    return { total: 0, min: 0, used: 0 }
+export function secureHeapUsed(): { total: number; min: number; used: number; utilization: number } {
+    return { total: 0, min: 0, used: 0, utilization: 0 }
 }
 
 export function pbkdf2Sync(password: string | Buffer | ArrayBuffer, salt: string | Buffer | ArrayBuffer, iterations: number, keylen: number, digest: string): Buffer {
@@ -217,7 +242,12 @@ export function pbkdf2Sync(password: string | Buffer | ArrayBuffer, salt: string
 }
 
 function validateScryptParams(keylen: number, options?: { N?: number, r?: number, p?: number, cost?: number, blockSize?: number, parallelization?: number, maxmem?: number }): { N: number, r: number, p: number } {
-    if (typeof keylen !== 'number' || !Number.isInteger(keylen) || keylen < 0) {
+    if (typeof keylen !== 'number' || Number.isNaN(keylen)) {
+        const err = new TypeError(`The "keylen" argument must be of type number. Received ${formatReceived(keylen)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isInteger(keylen) || keylen < 0) {
         const err = new RangeError(`The value of "keylen" is out of range. It must be >= 0 && <= 2147483647. Received ${keylen}`) as RangeError & { code: string }
         err.code = 'ERR_OUT_OF_RANGE'
         throw err

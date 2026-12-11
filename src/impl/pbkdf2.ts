@@ -57,7 +57,7 @@ export function pbkdf2Sync(
     salt: string | Buffer | ArrayBuffer,
     iterations: number,
     keylen: number,
-    digest: string = 'sha1'
+    digest: string
 ): Buffer {
     validatePbkdf2Params(password, salt, iterations, keylen, digest)
     if (keylen === 0) return Buffer.alloc(0)

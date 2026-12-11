@@ -195,10 +195,8 @@ export function createDiffieHellman(prime: string | Buffer | ArrayBuffer | numbe
     return new DiffieHellman(prime, generator)
 }
 
-export function createDiffieHellmanGroup(name: string): DiffieHellman {
-    const group = DH_GROUPS[name]
-    if (!group) throw new Error(`Unknown Diffie-Hellman group: ${name}`)
-    return new DiffieHellman(group.prime, group.generator)
+export function createDiffieHellmanGroup(name: string): DiffieHellmanGroup {
+    return new DiffieHellmanGroup(name)
 }
 
 export function getDiffieHellman(groupName: string): DiffieHellman {
@@ -448,7 +446,8 @@ export function publicDecrypt(key: PublicKeyInput, buffer: Buffer | ArrayBuffer 
 
 function assertBufferSource(val: any, name: string): void {
     if (!Buffer.isBuffer(val) && !(val instanceof ArrayBuffer) && !ArrayBuffer.isView(val)) {
-        const err = new TypeError(`The "${name}" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${val === null ? 'null' : typeof val}`) as TypeError & { code: string }
+        const received = val === null ? 'null' : (typeof val === 'string' ? `type string ('${val}')` : `type ${typeof val}`)
+        const err = new TypeError(`The "${name}" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${received}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
@@ -495,7 +494,9 @@ function validateHkdfParams(digest: any, keylen: any): void {
 
 function hkdfSync(digest: string, ikm: string | Buffer | ArrayBuffer, salt: string | Buffer | ArrayBuffer, info: string | Buffer | ArrayBuffer, keylen: number): ArrayBuffer {
     validateHkdfParams(digest, keylen)
-    if (keylen === 0) return new ArrayBuffer(0)
+    if (keylen === 0) {
+        throw new Error('Deriving bits failed')
+    }
     // Wrapper for polyfill
     const bufIkm = Buffer.from(prepareBuffer(ikm))
     const bufSalt = Buffer.from(prepareBuffer(salt))
