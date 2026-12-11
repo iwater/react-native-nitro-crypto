@@ -1,15 +1,6 @@
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
-import { prepareBuffer, toArrayBuffer } from './utils'
-
-function formatReceived(val: any): string {
-    if (val === null) return 'null'
-    if (val === undefined) return 'undefined'
-    if (typeof val === 'string') return `type string ('${val}')`
-    if (typeof val === 'number') return `type number (${val})`
-    if (typeof val === 'boolean') return `type boolean (${val})`
-    return `type ${typeof val}`
-}
+import { prepareBuffer, toArrayBuffer, formatReceived } from './utils'
 
 export function randomBytes(size: number): Buffer
 export function randomBytes(size: number, callback: (err: Error | null, buf: Buffer) => void): void
@@ -59,25 +50,31 @@ function isIntegerTypedArray(arr: any): arr is ArrayBufferView {
 }
 
 function createDOMException(message: string, name: string): Error {
+    const code = name === 'TypeMismatchError' ? 17 : name === 'QuotaExceededError' ? 22 : 0
     if (typeof globalThis.DOMException === 'function') {
         try {
-            return new globalThis.DOMException(message, name)
+            const ex = new globalThis.DOMException(message, name) as Error & { code: number }
+            if (!ex.code && code) {
+                try {
+                    Object.defineProperty(ex, 'code', { value: code, configurable: true })
+                } catch {
+                    // ignore
+                }
+            }
+            return ex
         } catch {
             // fallback
         }
     }
-    const err = new Error(message)
+    const err = new Error(message) as Error & { code: number }
     err.name = name
+    err.code = code
     return err
 }
 
-export function randomFillSync<T extends Buffer | ArrayBuffer | ArrayBufferView>(
-    buffer: T,
-    offset = 0,
-    size?: number
-): T {
+function validateRandomFillArgs(buffer: unknown, offset: unknown, size?: unknown): { totalByteLength: number; off: number; sz: number } {
     if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
-        const err = new TypeError(`The "buf" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(buffer)}`) as TypeError & { code: string }
+        const err = new TypeError(`The "buf" argument must be an instance of ArrayBuffer or ArrayBufferView. Received ${formatReceived(buffer)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
@@ -92,7 +89,7 @@ export function randomFillSync<T extends Buffer | ArrayBuffer | ArrayBufferView>
         err.code = 'ERR_OUT_OF_RANGE'
         throw err
     }
-    const sz = size ?? (totalByteLength - offset)
+    const sz = size === undefined ? (totalByteLength - offset) : size
     if (typeof sz !== 'number' || Number.isNaN(sz)) {
         const err = new TypeError(`The "size" argument must be of type number. Received ${formatReceived(sz)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
@@ -108,6 +105,15 @@ export function randomFillSync<T extends Buffer | ArrayBuffer | ArrayBufferView>
         err.code = 'ERR_OUT_OF_RANGE'
         throw err
     }
+    return { totalByteLength, off: offset, sz }
+}
+
+export function randomFillSync<T extends Buffer | ArrayBuffer | ArrayBufferView>(
+    buffer: T,
+    offset = 0,
+    size?: number
+): T {
+    const { sz } = validateRandomFillArgs(buffer, offset, size)
     if (sz === 0) {
         return buffer
     }
@@ -155,6 +161,8 @@ export function randomFill<T extends Buffer | ArrayBuffer | ArrayBufferView>(
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
+
+    validateRandomFillArgs(buffer, off, sz)
 
     setTimeout(() => {
         try {

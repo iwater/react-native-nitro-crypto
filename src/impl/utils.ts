@@ -44,6 +44,24 @@ export function toArrayBuffer(data: string | Buffer | ArrayBuffer | ArrayBufferV
     }
 }
 
+export function formatReceived(val: unknown): string {
+    if (val === null) return 'null'
+    if (val === undefined) return 'undefined'
+    if (typeof val === 'number') return `type number (${val})`
+    if (typeof val === 'string') return `type string ('${val}')`
+    if (typeof val === 'boolean') return `type boolean (${val})`
+    if (typeof val === 'object') {
+        const name = (val as any).constructor?.name || 'Object'
+        return `an instance of ${name}`
+    }
+    if (typeof val === 'function') return `function ${val.name || ''}`.trim()
+    return `type ${typeof val}`
+}
+
+export function isBufferSource(val: unknown): val is Buffer | ArrayBuffer | ArrayBufferView {
+    return Buffer.isBuffer(val) || val instanceof ArrayBuffer || ArrayBuffer.isView(val)
+}
+
 export function prepareBuffer(buffer: Buffer | ArrayBuffer | ArrayBufferView | string): ArrayBuffer {
     if (typeof buffer === 'string') return toArrayBuffer(Buffer.from(buffer))
     if (buffer instanceof ArrayBuffer) return buffer

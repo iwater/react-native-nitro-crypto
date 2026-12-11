@@ -1,6 +1,7 @@
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import type { HybridDiffieHellman } from '../specs/NitroNodeCrypto.nitro'
+import { formatReceived } from './utils'
 
 function encodeDHBuffer(buf: Buffer, encoding?: string): Buffer | string {
     if (encoding === undefined || encoding === null || encoding === 'buffer') return buf
@@ -34,8 +35,7 @@ export class DiffieHellman {
             !(first instanceof ArrayBuffer) &&
             !ArrayBuffer.isView(first)
         ) {
-            const received = first === null ? 'null' : typeof first
-            const err = new TypeError(`The "sizeOrKey" argument must be one of type number or string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${received}`) as TypeError & { code: string }
+            const err = new TypeError(`The "sizeOrKey" argument must be one of type number or string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(first)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }

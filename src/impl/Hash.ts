@@ -1,6 +1,7 @@
 import { Transform, type TransformOptions } from 'stream'
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
+import { formatReceived } from './utils'
 
 // ⚠️ 这个类型是**编译期便利**，不是运行时真值 —— 运行时的 `getHashes()` 直接问原生侧
 // （原生层 的 `SUPPORTED_HASHES`，由该文件的单测保证「声明即可算」）。
@@ -60,7 +61,7 @@ export class Hash extends Transform {
             // Handles Buffer, Uint8Array, and any other TypedArray
             ab = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
         } else {
-            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data === null ? 'null' : typeof data}`) as TypeError & { code: string }
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${formatReceived(data)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }

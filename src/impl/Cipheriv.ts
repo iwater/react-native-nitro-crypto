@@ -2,7 +2,7 @@ import { Transform, type TransformOptions } from 'stream'
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import type { HybridCipher, HybridDecipher } from '../specs/NitroNodeCrypto.nitro'
-import { toArrayBuffer } from './utils'
+import { toArrayBuffer, formatReceived } from './utils'
 
 /**
  * Safely convert a Buffer, TypedArray, or ArrayBuffer to a pure ArrayBuffer.
@@ -128,12 +128,11 @@ export class Cipheriv extends Transform {
         if (this.isFinalized) {
             throw new Error('Trying to add data in unsupported state')
         }
-        if (data === undefined || data === null) {
-            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data}`) as TypeError & { code: string }
+        if (typeof data !== 'string' && !Buffer.isBuffer(data) && !(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${formatReceived(data)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
-        this.hasUpdated = true
         this.hasUpdated = true
         const dataAb = toArrayBuffer(data, inputEncoding)
         const resultAb = this.nativeCipher.update(dataAb)
@@ -187,7 +186,7 @@ export class Cipheriv extends Transform {
             throw err
         }
         if (typeof buffer !== 'string' && !Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
-            const err = new TypeError(`The "aadbuf" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${buffer === null ? 'null' : typeof buffer}`) as TypeError & { code: string }
+            const err = new TypeError(`The "aadbuf" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(buffer)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
@@ -216,6 +215,7 @@ export class Decipheriv extends Transform {
     private algorithmName: string
     private isFinalized = false
     private hasUpdated = false
+    private totalBytesUpdated = 0
 
     constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: TransformOptions) {
         super(options)
@@ -250,13 +250,14 @@ export class Decipheriv extends Transform {
         if (this.isFinalized) {
             throw new Error('Trying to add data in unsupported state')
         }
-        if (data === undefined || data === null) {
-            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data}`) as TypeError & { code: string }
+        if (typeof data !== 'string' && !Buffer.isBuffer(data) && !(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${formatReceived(data)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
         this.hasUpdated = true
         const dataAb = toArrayBuffer(data, inputEncoding)
+        this.totalBytesUpdated += dataAb.byteLength
         const resultAb = this.nativeDecipher.update(dataAb)
         const resultBuf = Buffer.from(resultAb)
 
@@ -282,6 +283,16 @@ export class Decipheriv extends Transform {
         try {
             resultAb = this.nativeDecipher.final()
         } catch {
+            if (isAeadAlgorithm(this.algorithmName)) {
+                throw new Error('Unsupported state or unable to authenticate data')
+            }
+            const lower = this.algorithmName.toLowerCase()
+            const isStreamMode = lower.includes('-ctr') || lower.includes('-cfb') || lower.includes('-ofb') || lower.includes('chacha20') || lower.includes('rc4')
+            if (!isStreamMode && this.totalBytesUpdated % 16 !== 0) {
+                const err = new Error('error:1C80006B:Provider routines::wrong final block length') as Error & { code: string }
+                err.code = 'ERR_OSSL_WRONG_FINAL_BLOCK_LENGTH'
+                throw err
+            }
             const err = new Error('error:1C800064:Provider routines::bad decrypt') as Error & { code: string }
             err.code = 'ERR_OSSL_BAD_DECRYPT'
             throw err
@@ -293,6 +304,11 @@ export class Decipheriv extends Transform {
     }
 
     setAutoPadding(autoPadding: boolean = true): this {
+        if (this.isFinalized) {
+            const err = new Error('Invalid state for operation setAutoPadding') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_STATE'
+            throw err
+        }
         this.nativeDecipher.setAutoPadding(Boolean(autoPadding))
         return this
     }
@@ -308,7 +324,7 @@ export class Decipheriv extends Transform {
             throw err
         }
         if (typeof buffer !== 'string' && !Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
-            const err = new TypeError(`The "aadbuf" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${buffer === null ? 'null' : typeof buffer}`) as TypeError & { code: string }
+            const err = new TypeError(`The "aadbuf" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(buffer)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
@@ -327,8 +343,8 @@ export class Decipheriv extends Transform {
             err.code = 'ERR_CRYPTO_INVALID_STATE'
             throw err
         }
-        if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
-            const err = new TypeError('The "buffer" argument must be an instance of Buffer, TypedArray, or DataView, or ArrayBuffer') as TypeError & { code: string }
+        if (typeof buffer !== 'string' && !Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
+            const err = new TypeError(`The "buffer" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(buffer)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }

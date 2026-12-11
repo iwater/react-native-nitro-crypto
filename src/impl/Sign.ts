@@ -2,7 +2,7 @@ import { Writable, type WritableOptions } from 'stream'
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import type { HybridSign, HybridVerify } from '../specs/NitroNodeCrypto.nitro'
-import { toArrayBuffer } from './utils'
+import { toArrayBuffer, formatReceived } from './utils'
 import { KeyObject } from './KeyObject'
 
 export type SignAlgorithm = 'rsa-sha256' | 'sha256' | 'rsa-sha1' | 'sha1' | 'rsa-pss-sha256' | 'rsa-pss' | 'ecdsa-sha256' | 'ecdsa' | 'ec' | 'ed25519' | 'ed448'
@@ -91,7 +91,7 @@ export class Verify extends Writable {
             throw new TypeError("Cannot read properties of null (reading 'padding')")
         }
         if (typeof signature !== 'string' && !Buffer.isBuffer(signature) && !(signature instanceof ArrayBuffer) && !ArrayBuffer.isView(signature)) {
-            const err = new TypeError(`The "signature" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${signature === null ? 'null' : typeof signature}`) as TypeError & { code: string }
+            const err = new TypeError(`The "signature" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(signature)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }

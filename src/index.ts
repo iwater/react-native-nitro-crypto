@@ -78,6 +78,7 @@ import {
 import {
     prepareBuffer,
     toArrayBuffer,
+    formatReceived,
     JsonWebKey,
     BinaryLike,
 } from './impl/utils'
@@ -445,7 +446,7 @@ export function verify(algorithm: string | null | undefined, data: string | Buff
         throw err
     }
     if (!Buffer.isBuffer(signature) && !(signature instanceof ArrayBuffer) && !ArrayBuffer.isView(signature)) {
-        const err = new TypeError(`The "signature" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${fmtReceived(signature)}`) as TypeError & { code: string }
+        const err = new TypeError(`The "signature" argument must be an instance of Buffer, TypedArray, or DataView. Received ${formatReceived(signature)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
@@ -465,29 +466,47 @@ export function verify(algorithm: string | null | undefined, data: string | Buff
 
 export function publicEncrypt(key: PublicKeyInput, buffer: Buffer | ArrayBuffer | Uint8Array): Buffer {
     if (key === undefined || key === null) {
-        const err = new Error('error:0308010C:digital envelope routines::unsupported') as Error & { code: string }
+        const err = new Error('error:1E08010C:DECODER routines::unsupported') as Error & { code: string }
         err.code = 'ERR_OSSL_UNSUPPORTED'
         throw err
     }
     let keyObj: KeyObject
     let padding = constants.RSA_PKCS1_OAEP_PADDING
 
-    if (key instanceof KeyObject) {
-        keyObj = key
-    } else if (typeof key === 'object' && 'key' in key) {
-        if (key.key instanceof KeyObject) keyObj = key.key
-        else keyObj = createPublicKey(key.key)
-        if ('padding' in key && key.padding !== undefined) {
-            const p = key.padding
-            if (p !== constants.RSA_PKCS1_PADDING && p !== constants.RSA_NO_PADDING && p !== constants.RSA_PKCS1_OAEP_PADDING) {
-                const err = new Error('error:02000090:rsa routines::unknown padding type') as Error & { code: string }
-                err.code = 'ERR_OSSL_RSA_UNKNOWN_PADDING_TYPE'
+    try {
+        if (key instanceof KeyObject) {
+            keyObj = key
+        } else if (typeof key === 'object' && !Buffer.isBuffer(key) && !ArrayBuffer.isView(key) && !(key instanceof ArrayBuffer)) {
+            if (!('key' in key) || key.key === undefined || key.key === null) {
+                const err = new Error('error:1E08010C:DECODER routines::unsupported') as Error & { code: string }
+                err.code = 'ERR_OSSL_UNSUPPORTED'
                 throw err
             }
-            padding = p
+            if (key.key instanceof KeyObject) keyObj = key.key
+            else keyObj = createPublicKey(key.key)
+            if ('padding' in key && key.padding !== undefined) {
+                const p = key.padding
+                if (p !== constants.RSA_PKCS1_PADDING && p !== constants.RSA_NO_PADDING && p !== constants.RSA_PKCS1_OAEP_PADDING) {
+                    const err = new Error('error:02000076:rsa routines::unknown padding type') as Error & { code: string }
+                    err.code = 'ERR_OSSL_RSA_UNKNOWN_PADDING_TYPE'
+                    throw err
+                }
+                padding = p
+            }
+        } else {
+            keyObj = createPublicKey(key as any)
         }
-    } else {
-        keyObj = createPublicKey(key)
+    } catch (e: any) {
+        if (e?.code === 'ERR_OSSL_RSA_UNKNOWN_PADDING_TYPE' || e?.code === 'ERR_OSSL_UNSUPPORTED') throw e
+        const err = new Error('error:1E08010C:DECODER routines::unsupported') as Error & { code: string }
+        err.code = 'ERR_OSSL_UNSUPPORTED'
+        throw err
+    }
+
+    if (!keyObj || !keyObj.hybridKey) {
+        const err = new Error('error:1E08010C:DECODER routines::unsupported') as Error & { code: string }
+        err.code = 'ERR_OSSL_UNSUPPORTED'
+        throw err
     }
 
     const buf = prepareBuffer(buffer)
@@ -523,7 +542,7 @@ export function privateDecrypt(key: PrivateKeyInput, buffer: Buffer | ArrayBuffe
     }
 
     if (keyObj.type !== 'private') {
-        const err = new TypeError(`Invalid key object type ${keyObj.type}, expected private`) as TypeError & { code: string }
+        const err = new TypeError(`Invalid key object type ${keyObj.type}, expected private.`) as TypeError & { code: string }
         err.code = 'ERR_CRYPTO_INVALID_KEY_OBJECT_TYPE'
         throw err
     }
@@ -571,8 +590,7 @@ export function publicDecrypt(key: PublicKeyInput, buffer: Buffer | ArrayBuffer 
 
 function assertBufferSource(val: any, name: string): void {
     if (!Buffer.isBuffer(val) && !(val instanceof ArrayBuffer) && !ArrayBuffer.isView(val)) {
-        const received = val === null ? 'null' : (typeof val === 'string' ? `type string ('${val}')` : `type ${typeof val}`)
-        const err = new TypeError(`The "${name}" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${received}`) as TypeError & { code: string }
+        const err = new TypeError(`The "${name}" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView.`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
@@ -726,7 +744,17 @@ export const crypto = {
     },
     getFips: (): 0 | 1 => 0,
     setEngine: (engine: string, flags?: number) => {
-        throw new Error('Not supported')
+        if (typeof engine !== 'string') {
+            const err = new TypeError(`The "id" argument must be of type string. Received ${formatReceived(engine)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        if (engine === 'dynamic') {
+            return
+        }
+        const err = new Error(`Engine "${engine}" was not found`) as Error & { code: string }
+        err.code = 'ERR_CRYPTO_ENGINE_UNKNOWN'
+        throw err
     },
     // ⚠️ 下面三张「能力表」**不再手写** —— 直接问原生侧。
     // 原生侧是唯一真值，且它的「名字表」与「名字分发」**由同一个宏展开**

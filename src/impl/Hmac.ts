@@ -1,7 +1,7 @@
 import { Transform, type TransformOptions } from 'stream'
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
-import { binaryLikeToArrayBuffer, type BinaryLike } from './utils'
+import { binaryLikeToArrayBuffer, formatReceived, type BinaryLike } from './utils'
 import type { KeyObject } from './KeyObject'
 
 export type HmacAlgorithm = string // 'sha256' | 'sha1' | ...
@@ -71,7 +71,7 @@ export class Hmac extends Transform {
             const view = data as ArrayBufferView
             ab = view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength) as ArrayBuffer
         } else {
-            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data === null ? 'null' : typeof data}`) as TypeError & { code: string }
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${formatReceived(data)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
@@ -84,9 +84,9 @@ export class Hmac extends Transform {
     digest(encoding: 'hex' | 'base64'): string
     digest(encoding?: 'hex' | 'base64'): Buffer | string {
         if (this.isFinalized) {
-            const err = new Error('Digest already called') as Error & { code: string }
-            err.code = 'ERR_CRYPTO_HASH_FINALIZED'
-            throw err
+            const empty = Buffer.alloc(0)
+            if (encoding && encoding !== ('buffer' as any)) return empty.toString(encoding)
+            return empty
         }
 
         const hashAb = this.nativeHmac.digest()
