@@ -10,6 +10,16 @@ export class ECDH {
     private curveName: string
 
     constructor(curveName: string) {
+        if (typeof curveName !== 'string') {
+            const err = new TypeError(`The "curve" argument must be of type string. Received ${curveName === null ? 'null' : typeof curveName}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        if (!native.listCurves().includes(curveName)) {
+            const err = new TypeError('Invalid EC curve name') as TypeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_CURVE'
+            throw err
+        }
         this.curveName = curveName
         this.nativeECDH = native.createECDH(curveName)
     }

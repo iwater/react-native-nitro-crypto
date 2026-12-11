@@ -25,12 +25,22 @@ export class Sign extends Writable {
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding): this {
+        if (typeof data !== 'string' && !Buffer.isBuffer(data) && !(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data === null ? 'null' : typeof data}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const dataAb = toArrayBuffer(data, inputEncoding)
         this.nativeSign.update(dataAb)
         return this
     }
 
     sign(privateKey: string | Buffer | ArrayBuffer | KeyObject, outputEncoding?: 'hex' | 'base64'): Buffer | string {
+        if (privateKey === undefined || privateKey === null) {
+            const err = new Error('No key provided to sign') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_SIGN_KEY_REQUIRED'
+            throw err
+        }
         let key: string | Buffer | ArrayBuffer
         if (privateKey instanceof KeyObject) {
             // Export as PKCS#8 PEM for compatibility with current native implementation (Rust/OpenSSL)
@@ -66,12 +76,25 @@ export class Verify extends Writable {
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding): this {
+        if (typeof data !== 'string' && !Buffer.isBuffer(data) && !(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data === null ? 'null' : typeof data}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const dataAb = toArrayBuffer(data, inputEncoding)
         this.nativeVerify.update(dataAb)
         return this
     }
 
     verify(publicKey: string | Buffer | ArrayBuffer | KeyObject, signature: string | Buffer | ArrayBuffer, signatureEncoding?: BufferEncoding): boolean {
+        if (publicKey === null || publicKey === undefined) {
+            throw new TypeError("Cannot read properties of null (reading 'padding')")
+        }
+        if (typeof signature !== 'string' && !Buffer.isBuffer(signature) && !(signature instanceof ArrayBuffer) && !ArrayBuffer.isView(signature)) {
+            const err = new TypeError(`The "signature" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${signature === null ? 'null' : typeof signature}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         let key: string | Buffer | ArrayBuffer
         if (publicKey instanceof KeyObject) {
             // Export as SPKI PEM

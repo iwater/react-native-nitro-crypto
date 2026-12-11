@@ -225,24 +225,42 @@ export function getDiffieHellman(groupName: string): DiffieHellman {
  * Both keys must have the same asymmetricKeyType.
  */
 export function diffieHellman(options: { privateKey: KeyObject; publicKey: KeyObject }, callback?: (err: Error | null, secret: Buffer) => void): Buffer | void {
+    if (!options || typeof options !== 'object') {
+        const err = new TypeError('The "options" argument must be of type object') as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
     const { privateKey, publicKey } = options
 
-    if (!(privateKey instanceof KeyObject) || !(publicKey instanceof KeyObject)) {
-        throw new TypeError('privateKey and publicKey must be KeyObject instances')
+    if (!(privateKey instanceof KeyObject)) {
+        const err = new TypeError(`The property 'options.privateKey' is invalid. Received ${fmtReceived(privateKey)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_VALUE'
+        throw err
+    }
+    if (!(publicKey instanceof KeyObject)) {
+        const err = new TypeError(`The property 'options.publicKey' is invalid. Received ${fmtReceived(publicKey)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_VALUE'
+        throw err
     }
 
     if (privateKey.type !== 'private') {
-        throw new TypeError('privateKey must be a private key')
+        const err = new TypeError('The property \'options.privateKey\' must be a private key') as TypeError & { code: string }
+        err.code = 'ERR_CRYPTO_INVALID_KEYTYPE'
+        throw err
     }
     if (publicKey.type !== 'public') {
-        throw new TypeError('publicKey must be a public key')
+        const err = new TypeError('The property \'options.publicKey\' must be a public key') as TypeError & { code: string }
+        err.code = 'ERR_CRYPTO_INVALID_KEYTYPE'
+        throw err
     }
 
     const privKeyType = privateKey.asymmetricKeyType
     const pubKeyType = publicKey.asymmetricKeyType
 
     if (privKeyType !== pubKeyType) {
-        throw new Error(`Key types must match: privateKey is ${privKeyType}, publicKey is ${pubKeyType}`)
+        const err = new Error(`Incompatible key types for Diffie-Hellman: ${privKeyType} and ${pubKeyType}`) as Error & { code: string }
+        err.code = 'ERR_CRYPTO_INCOMPATIBLE_KEY'
+        throw err
     }
 
     let secret: Buffer
@@ -252,7 +270,9 @@ export function diffieHellman(options: { privateKey: KeyObject; publicKey: KeyOb
         const secretAb = native.dhComputeSecretFromKeys(privateKey.hybridKey, publicKey.hybridKey)
         secret = Buffer.from(secretAb)
     } else {
-        throw new Error(`diffieHellman not implemented for key type: ${privKeyType}`)
+        const err = new Error(`Incompatible key types for Diffie-Hellman: ${privKeyType} and ${pubKeyType}`) as Error & { code: string }
+        err.code = 'ERR_CRYPTO_INCOMPATIBLE_KEY'
+        throw err
     }
 
 

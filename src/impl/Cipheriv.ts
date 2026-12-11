@@ -83,6 +83,7 @@ function validateCipherParams(algorithm: string, keyAb: ArrayBuffer, ivAb: Array
 export class Cipheriv extends Transform {
     private nativeCipher: HybridCipher
     private isFinalized = false
+    private hasUpdated = false
 
     constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: TransformOptions) {
         super(options)
@@ -121,6 +122,8 @@ export class Cipheriv extends Transform {
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
+        this.hasUpdated = true
+        this.hasUpdated = true
         const dataAb = toArrayBuffer(data, inputEncoding)
         const resultAb = this.nativeCipher.update(dataAb)
         const resultBuf = Buffer.from(resultAb)
@@ -136,7 +139,14 @@ export class Cipheriv extends Transform {
             throw new Error('Trying to add data in unsupported state')
         }
         this.isFinalized = true
-        const resultAb = this.nativeCipher.final()
+        let resultAb: ArrayBuffer
+        try {
+            resultAb = this.nativeCipher.final()
+        } catch {
+            const err = new Error('error:1C80006B:Provider routines::wrong final block length') as Error & { code: string }
+            err.code = 'ERR_OSSL_WRONG_FINAL_BLOCK_LENGTH'
+            throw err
+        }
         const resultBuf = Buffer.from(resultAb)
 
         if (outputEncoding === 'hex') return resultBuf.toString('hex')
@@ -155,6 +165,16 @@ export class Cipheriv extends Transform {
      * Must be called before update().
      */
     setAAD(buffer: Buffer | ArrayBuffer, options?: { plaintextLength?: number }): this {
+        if (this.hasUpdated || this.isFinalized) {
+            const err = new Error('Invalid state for operation setAAD') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_STATE'
+            throw err
+        }
+        if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
+            const err = new TypeError('The "buffer" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer') as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const ab = toArrayBuffer(buffer)
         this.nativeCipher.setAAD(ab)
         return this
@@ -165,6 +185,11 @@ export class Cipheriv extends Transform {
      * Must be called after final() has been called.
      */
     getAuthTag(): Buffer {
+        if (!this.isFinalized) {
+            const err = new Error('Invalid state for operation getAuthTag') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_STATE'
+            throw err
+        }
         const tagAb = this.nativeCipher.getAuthTag()
         return Buffer.from(tagAb)
     }
@@ -173,6 +198,7 @@ export class Cipheriv extends Transform {
 export class Decipheriv extends Transform {
     private nativeDecipher: HybridDecipher
     private isFinalized = false
+    private hasUpdated = false
 
     constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: TransformOptions) {
         super(options)
@@ -211,6 +237,7 @@ export class Decipheriv extends Transform {
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
+        this.hasUpdated = true
         const dataAb = toArrayBuffer(data, inputEncoding)
         const resultAb = this.nativeDecipher.update(dataAb)
         const resultBuf = Buffer.from(resultAb)
@@ -252,6 +279,16 @@ export class Decipheriv extends Transform {
      * Must be called before update().
      */
     setAAD(buffer: Buffer | ArrayBuffer, options?: { plaintextLength?: number }): this {
+        if (this.hasUpdated || this.isFinalized) {
+            const err = new Error('Invalid state for operation setAAD') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_STATE'
+            throw err
+        }
+        if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
+            const err = new TypeError('The "buffer" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer') as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const ab = toArrayBuffer(buffer)
         this.nativeDecipher.setAAD(ab)
         return this
@@ -262,6 +299,16 @@ export class Decipheriv extends Transform {
      * Must be called before final() for GCM mode.
      */
     setAuthTag(buffer: Buffer | ArrayBuffer, encoding?: BufferEncoding): this {
+        if (this.hasUpdated || this.isFinalized) {
+            const err = new Error('Invalid state for operation setAuthTag') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_STATE'
+            throw err
+        }
+        if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
+            const err = new TypeError('The "buffer" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer') as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const ab = toArrayBuffer(buffer)
         this.nativeDecipher.setAuthTag(ab)
         return this
