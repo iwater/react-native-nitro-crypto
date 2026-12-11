@@ -230,6 +230,11 @@ export class X509Certificate {
      * @returns true if the private key matches
      */
     checkPrivateKey(privateKey: KeyObject): boolean {
+        if (!(privateKey instanceof KeyObject)) {
+            const err = new TypeError(`The "pkey" argument must be an instance of KeyObject. Received ${privateKey === null ? 'null' : typeof privateKey}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const keyDer = privateKey.export({ format: 'der', type: 'pkcs8' }) as Buffer
         return this.nativeX509.checkPrivateKey(keyDer.buffer.slice(keyDer.byteOffset, keyDer.byteOffset + keyDer.byteLength))
     }

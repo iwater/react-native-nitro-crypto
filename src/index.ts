@@ -464,29 +464,43 @@ export function verify(algorithm: string | null | undefined, data: string | Buff
 }
 
 export function publicEncrypt(key: PublicKeyInput, buffer: Buffer | ArrayBuffer | Uint8Array): Buffer {
+    if (key === undefined || key === null) {
+        const err = new Error('error:0308010C:digital envelope routines::unsupported') as Error & { code: string }
+        err.code = 'ERR_OSSL_UNSUPPORTED'
+        throw err
+    }
     let keyObj: KeyObject
-    let padding = constants.RSA_PKCS1_OAEP_PADDING // Default? Node default is usually OAEP or PKCS1 depending on version.
-    // Actually Node default is generic, allows options.
+    let padding = constants.RSA_PKCS1_OAEP_PADDING
 
     if (key instanceof KeyObject) {
         keyObj = key
     } else if (typeof key === 'object' && 'key' in key) {
-        // extract options
         if (key.key instanceof KeyObject) keyObj = key.key
-        else keyObj = createPublicKey(key.key) // simplified
-        // handle padding
-        // if (key.padding) padding = key.padding
+        else keyObj = createPublicKey(key.key)
+        if ('padding' in key && key.padding !== undefined) {
+            const p = key.padding
+            if (p !== constants.RSA_PKCS1_PADDING && p !== constants.RSA_NO_PADDING && p !== constants.RSA_PKCS1_OAEP_PADDING) {
+                const err = new Error('error:02000090:rsa routines::unknown padding type') as Error & { code: string }
+                err.code = 'ERR_OSSL_RSA_UNKNOWN_PADDING_TYPE'
+                throw err
+            }
+            padding = p
+        }
     } else {
         keyObj = createPublicKey(key)
     }
 
-    // Call native directly using hybrid key
     const buf = prepareBuffer(buffer)
     const res = native.publicEncrypt(keyObj.hybridKey, buf, padding)
     return Buffer.from(res)
 }
 
 export function privateDecrypt(key: PrivateKeyInput, buffer: Buffer | ArrayBuffer | Uint8Array): Buffer {
+    if (key === undefined || key === null) {
+        const err = new Error('error:0308010C:digital envelope routines::unsupported') as Error & { code: string }
+        err.code = 'ERR_OSSL_UNSUPPORTED'
+        throw err
+    }
     let keyObj: KeyObject
     let padding = constants.RSA_PKCS1_OAEP_PADDING
 
@@ -495,14 +509,34 @@ export function privateDecrypt(key: PrivateKeyInput, buffer: Buffer | ArrayBuffe
     } else if (typeof key === 'object' && 'key' in key) {
         if (key.key instanceof KeyObject) keyObj = key.key
         else keyObj = createPrivateKey(key.key)
-        // handle padding
+        if ('padding' in key && key.padding !== undefined) {
+            const p = key.padding
+            if (p !== constants.RSA_PKCS1_PADDING && p !== constants.RSA_NO_PADDING && p !== constants.RSA_PKCS1_OAEP_PADDING) {
+                const err = new Error('error:02000090:rsa routines::unknown padding type') as Error & { code: string }
+                err.code = 'ERR_OSSL_RSA_UNKNOWN_PADDING_TYPE'
+                throw err
+            }
+            padding = p
+        }
     } else {
         keyObj = createPrivateKey(key)
     }
 
+    if (keyObj.type !== 'private') {
+        const err = new TypeError(`Invalid key object type ${keyObj.type}, expected private`) as TypeError & { code: string }
+        err.code = 'ERR_CRYPTO_INVALID_KEY_OBJECT_TYPE'
+        throw err
+    }
+
     const buf = prepareBuffer(buffer)
-    const res = native.privateDecrypt(keyObj.hybridKey, buf, padding)
-    return Buffer.from(res)
+    try {
+        const res = native.privateDecrypt(keyObj.hybridKey, buf, padding)
+        return Buffer.from(res)
+    } catch {
+        const err = new Error('error:02000079:rsa routines::oaep decoding error') as Error & { code: string }
+        err.code = 'ERR_OSSL_RSA_OAEP_DECODING_ERROR'
+        throw err
+    }
 }
 
 export function privateEncrypt(key: PrivateKeyInput, buffer: Buffer | ArrayBuffer | Uint8Array): Buffer {

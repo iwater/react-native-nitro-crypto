@@ -80,16 +80,27 @@ function validateCipherParams(algorithm: string, keyAb: ArrayBuffer, ivAb: Array
     }
 }
 
+function isAeadAlgorithm(algorithm: string): boolean {
+    return (
+        algorithm.endsWith('-gcm') ||
+        algorithm.endsWith('-ccm') ||
+        algorithm.endsWith('-ocb') ||
+        algorithm === 'chacha20-poly1305'
+    )
+}
+
 export class Cipheriv extends Transform {
     private nativeCipher: HybridCipher
     private isFinalized = false
     private hasUpdated = false
+    private algorithmName: string
 
     constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: TransformOptions) {
         super(options)
         const keyAb = ensureArrayBuffer(key)
         const ivAb = ensureArrayBuffer(iv)
         validateCipherParams(algorithm, keyAb, ivAb)
+        this.algorithmName = algorithm
         this.nativeCipher = native.createCipheriv(algorithm, keyAb, ivAb)
     }
 
@@ -136,7 +147,14 @@ export class Cipheriv extends Transform {
 
     final(outputEncoding?: 'hex' | 'base64' | 'utf8' | 'utf-8'): Buffer | string {
         if (this.isFinalized) {
-            throw new Error('Trying to add data in unsupported state')
+            const err = new Error('Invalid state') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_STATE'
+            throw err
+        }
+        if (outputEncoding !== undefined && (typeof outputEncoding !== 'string' || (outputEncoding !== ('buffer' as any) && !Buffer.isEncoding(outputEncoding)))) {
+            const err = new TypeError(`Unknown encoding: ${outputEncoding}`) as TypeError & { code: string }
+            err.code = 'ERR_UNKNOWN_ENCODING'
+            throw err
         }
         this.isFinalized = true
         let resultAb: ArrayBuffer
@@ -149,14 +167,12 @@ export class Cipheriv extends Transform {
         }
         const resultBuf = Buffer.from(resultAb)
 
-        if (outputEncoding === 'hex') return resultBuf.toString('hex')
-        if (outputEncoding === 'base64') return resultBuf.toString('base64')
-        if (outputEncoding === 'utf8' || outputEncoding === 'utf-8') return resultBuf.toString('utf8')
+        if (outputEncoding && outputEncoding !== ('buffer' as any)) return resultBuf.toString(outputEncoding)
         return resultBuf
     }
 
     setAutoPadding(autoPadding: boolean = true): this {
-        this.nativeCipher.setAutoPadding(autoPadding)
+        this.nativeCipher.setAutoPadding(Boolean(autoPadding))
         return this
     }
 
@@ -165,13 +181,13 @@ export class Cipheriv extends Transform {
      * Must be called before update().
      */
     setAAD(buffer: Buffer | ArrayBuffer, options?: { plaintextLength?: number }): this {
-        if (this.hasUpdated || this.isFinalized) {
+        if (!isAeadAlgorithm(this.algorithmName) || this.hasUpdated || this.isFinalized) {
             const err = new Error('Invalid state for operation setAAD') as Error & { code: string }
             err.code = 'ERR_CRYPTO_INVALID_STATE'
             throw err
         }
-        if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
-            const err = new TypeError('The "buffer" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer') as TypeError & { code: string }
+        if (typeof buffer !== 'string' && !Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
+            const err = new TypeError(`The "aadbuf" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${buffer === null ? 'null' : typeof buffer}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
@@ -185,7 +201,7 @@ export class Cipheriv extends Transform {
      * Must be called after final() has been called.
      */
     getAuthTag(): Buffer {
-        if (!this.isFinalized) {
+        if (!isAeadAlgorithm(this.algorithmName) || !this.isFinalized) {
             const err = new Error('Invalid state for operation getAuthTag') as Error & { code: string }
             err.code = 'ERR_CRYPTO_INVALID_STATE'
             throw err
@@ -197,11 +213,13 @@ export class Cipheriv extends Transform {
 
 export class Decipheriv extends Transform {
     private nativeDecipher: HybridDecipher
+    private algorithmName: string
     private isFinalized = false
     private hasUpdated = false
 
     constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: TransformOptions) {
         super(options)
+        this.algorithmName = algorithm
         const keyAb = ensureArrayBuffer(key)
         const ivAb = ensureArrayBuffer(iv)
         validateCipherParams(algorithm, keyAb, ivAb)
@@ -250,7 +268,14 @@ export class Decipheriv extends Transform {
 
     final(outputEncoding?: 'hex' | 'base64' | 'utf8' | 'utf-8'): Buffer | string {
         if (this.isFinalized) {
-            throw new Error('Trying to add data in unsupported state')
+            const err = new Error('Invalid state') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_STATE'
+            throw err
+        }
+        if (outputEncoding !== undefined && (typeof outputEncoding !== 'string' || (outputEncoding !== ('buffer' as any) && !Buffer.isEncoding(outputEncoding)))) {
+            const err = new TypeError(`Unknown encoding: ${outputEncoding}`) as TypeError & { code: string }
+            err.code = 'ERR_UNKNOWN_ENCODING'
+            throw err
         }
         this.isFinalized = true
         let resultAb: ArrayBuffer
@@ -263,14 +288,12 @@ export class Decipheriv extends Transform {
         }
         const resultBuf = Buffer.from(resultAb)
 
-        if (outputEncoding === 'hex') return resultBuf.toString('hex')
-        if (outputEncoding === 'base64') return resultBuf.toString('base64')
-        if (outputEncoding === 'utf8' || outputEncoding === 'utf-8') return resultBuf.toString('utf8')
+        if (outputEncoding && outputEncoding !== ('buffer' as any)) return resultBuf.toString(outputEncoding)
         return resultBuf
     }
 
     setAutoPadding(autoPadding: boolean = true): this {
-        this.nativeDecipher.setAutoPadding(autoPadding)
+        this.nativeDecipher.setAutoPadding(Boolean(autoPadding))
         return this
     }
 
@@ -279,13 +302,13 @@ export class Decipheriv extends Transform {
      * Must be called before update().
      */
     setAAD(buffer: Buffer | ArrayBuffer, options?: { plaintextLength?: number }): this {
-        if (this.hasUpdated || this.isFinalized) {
+        if (!isAeadAlgorithm(this.algorithmName) || this.hasUpdated || this.isFinalized) {
             const err = new Error('Invalid state for operation setAAD') as Error & { code: string }
             err.code = 'ERR_CRYPTO_INVALID_STATE'
             throw err
         }
-        if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
-            const err = new TypeError('The "buffer" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer') as TypeError & { code: string }
+        if (typeof buffer !== 'string' && !Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
+            const err = new TypeError(`The "aadbuf" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${buffer === null ? 'null' : typeof buffer}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
@@ -299,13 +322,13 @@ export class Decipheriv extends Transform {
      * Must be called before final() for GCM mode.
      */
     setAuthTag(buffer: Buffer | ArrayBuffer, encoding?: BufferEncoding): this {
-        if (this.hasUpdated || this.isFinalized) {
+        if (!isAeadAlgorithm(this.algorithmName) || this.isFinalized) {
             const err = new Error('Invalid state for operation setAuthTag') as Error & { code: string }
             err.code = 'ERR_CRYPTO_INVALID_STATE'
             throw err
         }
         if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
-            const err = new TypeError('The "buffer" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer') as TypeError & { code: string }
+            const err = new TypeError('The "buffer" argument must be an instance of Buffer, TypedArray, or DataView, or ArrayBuffer') as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }

@@ -91,7 +91,7 @@ export class Verify extends Writable {
             throw new TypeError("Cannot read properties of null (reading 'padding')")
         }
         if (typeof signature !== 'string' && !Buffer.isBuffer(signature) && !(signature instanceof ArrayBuffer) && !ArrayBuffer.isView(signature)) {
-            const err = new TypeError(`The "signature" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${signature === null ? 'null' : typeof signature}`) as TypeError & { code: string }
+            const err = new TypeError(`The "signature" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${signature === null ? 'null' : typeof signature}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }

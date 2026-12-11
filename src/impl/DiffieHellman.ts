@@ -27,6 +27,18 @@ export class DiffieHellman {
             this.nativeDH = first as HybridDiffieHellman
             return
         }
+        if (
+            typeof first !== 'number' &&
+            typeof first !== 'string' &&
+            !Buffer.isBuffer(first) &&
+            !(first instanceof ArrayBuffer) &&
+            !ArrayBuffer.isView(first)
+        ) {
+            const received = first === null ? 'null' : typeof first
+            const err = new TypeError(`The "sizeOrKey" argument must be one of type number or string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${received}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
 
         if (typeof first === 'number') {
             // node: createDiffieHellman(prime_length, generator)
