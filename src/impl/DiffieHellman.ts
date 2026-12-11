@@ -106,14 +106,28 @@ export class DiffieHellman {
     }
 
     computeSecret(otherPublicKey: string | Buffer | ArrayBuffer, inputEncoding?: 'hex' | 'base64', outputEncoding?: 'hex' | 'base64'): Buffer | string {
+        if (typeof otherPublicKey !== 'string' && !Buffer.isBuffer(otherPublicKey) && !(otherPublicKey instanceof ArrayBuffer) && !ArrayBuffer.isView(otherPublicKey)) {
+            const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(otherPublicKey)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         let otherPubAb: ArrayBuffer
         if (typeof otherPublicKey === 'string') {
             const buf = Buffer.from(otherPublicKey, inputEncoding)
             otherPubAb = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
         } else if (Buffer.isBuffer(otherPublicKey)) {
             otherPubAb = otherPublicKey.buffer.slice(otherPublicKey.byteOffset, otherPublicKey.byteOffset + otherPublicKey.byteLength)
+        } else if (ArrayBuffer.isView(otherPublicKey)) {
+            const view = otherPublicKey as ArrayBufferView
+            otherPubAb = view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength) as ArrayBuffer
         } else {
             otherPubAb = otherPublicKey
+        }
+
+        if (otherPubAb.byteLength < 2) {
+            const err = new RangeError('Supplied key is too small') as RangeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_KEYLEN'
+            throw err
         }
 
         const secretAb = this.nativeDH.computeSecret(otherPubAb)
@@ -142,30 +156,48 @@ export class DiffieHellman {
         return encodeDHBuffer(Buffer.from(ab), encoding)
     }
 
-    setPublicKey(key: string | Buffer | ArrayBuffer, encoding?: 'hex' | 'base64'): void {
+    setPublicKey(key: string | Buffer | ArrayBuffer, encoding?: 'hex' | 'base64'): this {
+        if (typeof key !== 'string' && !Buffer.isBuffer(key) && !(key instanceof ArrayBuffer) && !ArrayBuffer.isView(key)) {
+            const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(key)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         let keyAb: ArrayBuffer
         if (typeof key === 'string') {
             const buf = Buffer.from(key, encoding)
             keyAb = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
         } else if (Buffer.isBuffer(key)) {
             keyAb = key.buffer.slice(key.byteOffset, key.byteOffset + key.byteLength)
+        } else if (ArrayBuffer.isView(key)) {
+            const view = key as ArrayBufferView
+            keyAb = view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength) as ArrayBuffer
         } else {
             keyAb = key
         }
         this.nativeDH.setPublicKey(keyAb)
+        return this
     }
 
-    setPrivateKey(key: string | Buffer | ArrayBuffer, encoding?: 'hex' | 'base64'): void {
+    setPrivateKey(key: string | Buffer | ArrayBuffer, encoding?: 'hex' | 'base64'): this {
+        if (typeof key !== 'string' && !Buffer.isBuffer(key) && !(key instanceof ArrayBuffer) && !ArrayBuffer.isView(key)) {
+            const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(key)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         let keyAb: ArrayBuffer
         if (typeof key === 'string') {
             const buf = Buffer.from(key, encoding)
             keyAb = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
         } else if (Buffer.isBuffer(key)) {
             keyAb = key.buffer.slice(key.byteOffset, key.byteOffset + key.byteLength)
+        } else if (ArrayBuffer.isView(key)) {
+            const view = key as ArrayBufferView
+            keyAb = view.buffer.slice(view.byteOffset, view.byteOffset + view.byteLength) as ArrayBuffer
         } else {
             keyAb = key
         }
         this.nativeDH.setPrivateKey(keyAb)
+        return this
     }
 
     // Node.js docs: "A bit field containing any warnings and/or errors resulting from a check of the Diffie-Hellman parameter well-formedness."

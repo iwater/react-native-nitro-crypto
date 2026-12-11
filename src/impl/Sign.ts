@@ -12,7 +12,26 @@ export class Sign extends Writable {
 
     constructor(algorithm: SignAlgorithm, options?: WritableOptions) {
         super(options)
-        this.nativeSign = native.createSign(algorithm)
+        if (typeof algorithm !== 'string') {
+            const err = new TypeError(`The "algorithm" argument must be of type string. Received ${formatReceived(algorithm)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        const baseAlg = native.hashBase(algorithm)
+        const baseLower = native.hashBase(algorithm.toLowerCase())
+        const hashes = native.listHashes()
+        if (!hashes.includes(baseAlg) && !hashes.includes(baseLower) && !['rsa-pss', 'ecdsa', 'ec', 'ed25519', 'ed448'].includes(algorithm.toLowerCase())) {
+            const err = new TypeError('Invalid digest') as TypeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_DIGEST'
+            throw err
+        }
+        try {
+            this.nativeSign = native.createSign(algorithm)
+        } catch {
+            const err = new TypeError('Invalid digest') as TypeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_DIGEST'
+            throw err
+        }
     }
 
     _write(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
@@ -63,7 +82,26 @@ export class Verify extends Writable {
 
     constructor(algorithm: SignAlgorithm, options?: WritableOptions) {
         super(options)
-        this.nativeVerify = native.createVerify(algorithm)
+        if (typeof algorithm !== 'string') {
+            const err = new TypeError(`The "algorithm" argument must be of type string. Received ${formatReceived(algorithm)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        const baseAlg = native.hashBase(algorithm)
+        const baseLower = native.hashBase(algorithm.toLowerCase())
+        const hashes = native.listHashes()
+        if (!hashes.includes(baseAlg) && !hashes.includes(baseLower) && !['rsa-pss', 'ecdsa', 'ec', 'ed25519', 'ed448'].includes(algorithm.toLowerCase())) {
+            const err = new TypeError('Invalid digest') as TypeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_DIGEST'
+            throw err
+        }
+        try {
+            this.nativeVerify = native.createVerify(algorithm)
+        } catch {
+            const err = new TypeError('Invalid digest') as TypeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_DIGEST'
+            throw err
+        }
     }
 
     _write(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {

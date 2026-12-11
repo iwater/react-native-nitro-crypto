@@ -1,7 +1,7 @@
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import type { HybridECDH } from '../specs/NitroNodeCrypto.nitro'
-import { toArrayBuffer } from './utils'
+import { toArrayBuffer, formatReceived } from './utils'
 import { KeyObject } from './KeyObject'
 
 export class ECDH {
@@ -25,39 +25,83 @@ export class ECDH {
     }
 
     generateKeys(encoding?: BufferEncoding, format?: 'compressed' | 'uncompressed'): Buffer | string {
+        if (encoding !== undefined && encoding !== null && (encoding as any) !== 'buffer' && (typeof encoding !== 'string' || !Buffer.isEncoding(encoding))) {
+            const err = new TypeError(`Unknown encoding: ${encoding}`) as TypeError & { code: string }
+            err.code = 'ERR_UNKNOWN_ENCODING'
+            throw err
+        }
         this.nativeECDH.generateKeys()
         return this.getPublicKey(encoding, format)
     }
 
     computeSecret(otherPublicKey: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding, outputEncoding?: BufferEncoding): Buffer | string {
-        const ab = toArrayBuffer(otherPublicKey)
+        if (typeof otherPublicKey !== 'string' && !Buffer.isBuffer(otherPublicKey) && !(otherPublicKey instanceof ArrayBuffer) && !ArrayBuffer.isView(otherPublicKey)) {
+            const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(otherPublicKey)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        const ab = toArrayBuffer(otherPublicKey, inputEncoding)
         const secretAb = this.nativeECDH.computeSecret(ab)
         const buf = Buffer.from(secretAb)
         return outputEncoding ? buf.toString(outputEncoding) : buf
     }
 
     getPrivateKey(encoding?: BufferEncoding): Buffer | string {
-        const ab = this.nativeECDH.getPrivateKey()
-        const buf = Buffer.from(ab)
-        return encoding ? buf.toString(encoding) : buf
+        if (encoding !== undefined && encoding !== null && (encoding as any) !== 'buffer' && (typeof encoding !== 'string' || !Buffer.isEncoding(encoding))) {
+            const err = new Error('Failed to get ECDH private key') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_OPERATION_FAILED'
+            throw err
+        }
+        try {
+            const ab = this.nativeECDH.getPrivateKey()
+            const buf = Buffer.from(ab)
+            return encoding && (encoding as any) !== 'buffer' ? buf.toString(encoding) : buf
+        } catch {
+            const err = new Error('Failed to get ECDH private key') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_OPERATION_FAILED'
+            throw err
+        }
     }
 
     getPublicKey(encoding?: BufferEncoding, format?: 'compressed' | 'uncompressed'): Buffer | string {
-        const compressed = format === 'compressed'
-        const ab = this.nativeECDH.getPublicKey(compressed)
-        const buf = Buffer.from(ab)
-        return encoding ? buf.toString(encoding) : buf
+        if (encoding !== undefined && encoding !== null && (encoding as any) !== 'buffer' && (typeof encoding !== 'string' || !Buffer.isEncoding(encoding))) {
+            const err = new Error('Failed to get ECDH public key') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_OPERATION_FAILED'
+            throw err
+        }
+        try {
+            const compressed = format === 'compressed'
+            const ab = this.nativeECDH.getPublicKey(compressed)
+            const buf = Buffer.from(ab)
+            return encoding && (encoding as any) !== 'buffer' ? buf.toString(encoding) : buf
+        } catch {
+            const err = new Error('Failed to get ECDH public key') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_OPERATION_FAILED'
+            throw err
+        }
     }
 
-    setPrivateKey(privateKey: string | Buffer | ArrayBuffer): void {
-        this.nativeECDH.setPrivateKey(toArrayBuffer(privateKey))
+    setPrivateKey(privateKey: string | Buffer | ArrayBuffer, encoding?: BufferEncoding): this {
+        if (typeof privateKey !== 'string' && !Buffer.isBuffer(privateKey) && !(privateKey instanceof ArrayBuffer) && !ArrayBuffer.isView(privateKey)) {
+            const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(privateKey)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        this.nativeECDH.setPrivateKey(toArrayBuffer(privateKey, encoding))
+        return this
     }
 
-    setPublicKey(publicKey: string | Buffer | ArrayBuffer, encoding?: BufferEncoding): void {
-        const ab = toArrayBuffer(publicKey)
+    setPublicKey(publicKey: string | Buffer | ArrayBuffer, encoding?: BufferEncoding): this {
+        if (typeof publicKey !== 'string' && !Buffer.isBuffer(publicKey) && !(publicKey instanceof ArrayBuffer) && !ArrayBuffer.isView(publicKey)) {
+            const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(publicKey)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        const ab = toArrayBuffer(publicKey, encoding)
         if (!this.nativeECDH.setPublicKey(ab)) {
             throw new Error('Invalid public key')
         }
+        return this
     }
 
     sign(data: string | Buffer | ArrayBuffer, encoding?: BufferEncoding): Buffer | string {

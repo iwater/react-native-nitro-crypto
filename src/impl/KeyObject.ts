@@ -1,7 +1,8 @@
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import type { HybridKeyObject } from '../specs/NitroNodeCrypto.nitro'
-import { toArrayBuffer, JsonWebKey } from './utils'
+import { toArrayBuffer, formatReceived, JsonWebKey } from './utils'
+import { CryptoKey } from './CryptoKey'
 // Lazy load SubtleCrypto to avoid circular dependency
 // import { SubtleCrypto } from './SubtleCrypto' 
 
@@ -54,6 +55,22 @@ export class KeyObject {
 
 
     export(options?: { type?: 'pkcs1' | 'spki' | 'pkcs8' | 'sec1', format?: 'pem' | 'der' | 'jwk' }): Buffer | string | JsonWebKey {
+        if (options?.format !== undefined) {
+            const fmt = options.format as string
+            if (this.type === 'secret') {
+                if (fmt !== 'buffer' && fmt !== 'jwk') {
+                    const err = new TypeError(`The property 'options.format' must be one of: undefined, 'buffer', 'jwk'. Received '${fmt}'`) as TypeError & { code: string }
+                    err.code = 'ERR_INVALID_ARG_VALUE'
+                    throw err
+                }
+            } else {
+                if (fmt !== 'pem' && fmt !== 'der' && fmt !== 'jwk') {
+                    const err = new TypeError(`The property 'options.format' must be one of: undefined, 'pem', 'der', 'jwk'. Received '${fmt}'`) as TypeError & { code: string }
+                    err.code = 'ERR_INVALID_ARG_VALUE'
+                    throw err
+                }
+            }
+        }
         let exportFormat = 0 // Default (Spki/Pkcs8)
         const typeArg = options?.type?.toLowerCase()
         const formatArg = options?.format?.toLowerCase()
@@ -104,20 +121,22 @@ export class KeyObject {
         return data
     }
     static from(key: KeyObject | any): KeyObject {
-        // Support KeyObject input
-        if (key instanceof KeyObject) {
-            return key
-        }
         // Support CryptoKey input (duck-typing to avoid circular dependency)
         if (key && typeof key === 'object' && '_keyObject' in key && key._keyObject instanceof KeyObject) {
             return key._keyObject
         }
-        throw new Error('KeyObject.from: key must be a KeyObject or CryptoKey')
+        const err = new TypeError(`The "key" argument must be an instance of CryptoKey. Received ${formatReceived(key)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
     }
 
 
     equals(otherKeyObject: KeyObject): boolean {
-        if (!(otherKeyObject instanceof KeyObject)) return false
+        if (!(otherKeyObject instanceof KeyObject)) {
+            const err = new TypeError(`The "otherKeyObject" argument must be an instance of KeyObject. Received ${formatReceived(otherKeyObject)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         if (this.type !== otherKeyObject.type) return false
         if (this.asymmetricKeyType !== otherKeyObject.asymmetricKeyType) return false
 
@@ -179,25 +198,28 @@ export class KeyObject {
      * @param keyUsages The permitted usages for this key
      * @returns A Promise that resolves to a CryptoKey
      */
-    async toCryptoKey(
+    toCryptoKey(
         algorithm: any,
         extractable: boolean,
         keyUsages: any
-    ): Promise<any> {
-        // Dynamic import to avoid circular dependency
-        const { SubtleCrypto } = await import('./SubtleCrypto')
-        const subtle = new SubtleCrypto()
-
-        if (this.type === 'secret') {
-            const raw = this.export() as Buffer
-            return await subtle.importKey('raw', raw, algorithm, extractable, keyUsages)
-        } else if (this.type === 'public') {
-            const spki = this.export({ type: 'spki', format: 'der' }) as Buffer
-            return await subtle.importKey('spki', spki, algorithm, extractable, keyUsages)
-        } else {
-            const pkcs8 = this.export({ type: 'pkcs8', format: 'der' }) as Buffer
-            return await subtle.importKey('pkcs8', pkcs8, algorithm, extractable, keyUsages)
+    ): CryptoKey {
+        if (!algorithm || (typeof algorithm !== 'object' && typeof algorithm !== 'string') || (typeof algorithm === 'object' && typeof algorithm.name !== 'string')) {
+            const err = new TypeError("Failed to normalize algorithm: passed algorithm can not be converted to 'Algorithm' because 'name' is required in 'Algorithm'.") as TypeError & { code: string }
+            err.code = 'ERR_MISSING_OPTION'
+            throw err
         }
+        const algObj: any = typeof algorithm === 'string'
+            ? { name: algorithm.toUpperCase() }
+            : { ...algorithm, name: String(algorithm.name).toUpperCase() }
+        if (algObj.name === 'HMAC' && algObj.hash) {
+            algObj.hash = typeof algObj.hash === 'string'
+                ? { name: algObj.hash.toUpperCase() }
+                : { ...algObj.hash, name: String(algObj.hash.name).toUpperCase() }
+            if (this.symmetricKeySize !== undefined && algObj.length === undefined) {
+                algObj.length = this.symmetricKeySize * 8
+            }
+        }
+        return new CryptoKey(this, algObj, Boolean(extractable), Array.isArray(keyUsages) ? [...keyUsages] : [])
     }
 }
 

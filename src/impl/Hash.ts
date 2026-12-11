@@ -17,6 +17,14 @@ export class Hash extends Transform {
 
     constructor(algorithm: HashAlgorithm, options?: TransformOptions & { outputLength?: number }) {
         super(options)
+        if (typeof algorithm !== 'string') {
+            const err = new TypeError(`The "algorithm" argument must be of type string. Received ${formatReceived(algorithm)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        if (!algorithm) {
+            throw new Error('Digest method not supported')
+        }
         // ⚠️ 先把 node/OpenSSL 风格的**别名**折到底层再分发：
         //    `RSA-SHA256` → `sha256`、`rmd160` → `ripemd160`、
         //    `id-rsassa-pkcs1-v1_5-with-sha3-256` → `sha3-256` …（共 31 个，实测与底层逐字节相同）
@@ -24,6 +32,9 @@ export class Hash extends Transform {
         //    与 `SUPPORTED_HASHES` 一起被单测双向锁住 ⇒ 不可能漂移。
         //    解析不出来的名字**原样返回** ⇒ 下面 switch 的 default 会抛，不会静默算错。
         this.algorithm = native.hashBase(algorithm) as HashAlgorithm
+        if (!native.listHashes().includes(this.algorithm)) {
+            throw new Error('Digest method not supported')
+        }
         this.outputLength = options?.outputLength
     }
 

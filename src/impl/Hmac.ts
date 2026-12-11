@@ -12,6 +12,22 @@ export class Hmac extends Transform {
 
     constructor(private algorithm: HmacAlgorithm, key: BinaryLike | Buffer | ArrayBuffer | KeyObject, options?: TransformOptions) {
         super(options)
+        if (typeof algorithm !== 'string') {
+            const err = new TypeError(`The "hmac" argument must be of type string. Received ${formatReceived(algorithm)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        const baseAlg = native.hashBase(algorithm.toLowerCase())
+        if (!native.listHashes().includes(baseAlg)) {
+            const err = new TypeError(`Invalid digest: ${algorithm}`) as TypeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_DIGEST'
+            throw err
+        }
+        if (typeof key !== 'string' && !Buffer.isBuffer(key) && !(key instanceof ArrayBuffer) && !ArrayBuffer.isView(key) && !(key && typeof key === 'object' && 'type' in key)) {
+            const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, DataView, KeyObject, or CryptoKey. Received ${formatReceived(key)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         let keyBuffer: ArrayBuffer
         if (key && typeof key === 'object' && 'type' in key && (key.type === 'secret' || key.type === 'private' || key.type === 'public')) {
             // KeyObject - export to get the raw key
