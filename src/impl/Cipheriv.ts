@@ -55,22 +55,29 @@ function validateCipherParams(algorithm: string, keyAb: ArrayBuffer, ivAb: Array
     const expectedKeyLen = expectedAesKeyLength(algorithm)
 
     if (expectedKeyLen !== null && keyLen !== expectedKeyLen) {
-        throw new Error(`Invalid key length: expected ${expectedKeyLen} bytes, got ${keyLen}`)
+        const err = new RangeError(`Invalid key length: expected ${expectedKeyLen} bytes, got ${keyLen}`) as RangeError & { code: string }
+        err.code = 'ERR_CRYPTO_INVALID_KEYLEN'
+        throw err
     }
 
     if (algorithm.endsWith('-cbc') || algorithm.endsWith('-ctr')) {
         if (ivLen !== 16) {
-            throw new Error(`Invalid IV length for ${algorithm}: expected 16 bytes, got ${ivLen}`)
+            const err = new RangeError(`Invalid IV length for ${algorithm}: expected 16 bytes, got ${ivLen}`) as RangeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_IV'
+            throw err
         }
     } else if (algorithm.endsWith('-gcm')) {
         if (ivLen <= 0) {
-            throw new Error(`Invalid IV length for ${algorithm}: expected > 0 bytes, got ${ivLen}`)
+            const err = new RangeError(`Invalid IV length for ${algorithm}: expected > 0 bytes, got ${ivLen}`) as RangeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_IV'
+            throw err
         }
     }
 }
 
 export class Cipheriv extends Transform {
     private nativeCipher: HybridCipher
+    private isFinalized = false
 
     constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: TransformOptions) {
         super(options)
@@ -101,6 +108,14 @@ export class Cipheriv extends Transform {
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding, outputEncoding?: 'hex' | 'base64' | 'utf8' | 'utf-8'): Buffer | string {
+        if (this.isFinalized) {
+            throw new Error('Trying to add data in unsupported state')
+        }
+        if (data === undefined || data === null) {
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const dataAb = toArrayBuffer(data, inputEncoding)
         const resultAb = this.nativeCipher.update(dataAb)
         const resultBuf = Buffer.from(resultAb)
@@ -112,6 +127,10 @@ export class Cipheriv extends Transform {
     }
 
     final(outputEncoding?: 'hex' | 'base64' | 'utf8' | 'utf-8'): Buffer | string {
+        if (this.isFinalized) {
+            throw new Error('Trying to add data in unsupported state')
+        }
+        this.isFinalized = true
         const resultAb = this.nativeCipher.final()
         const resultBuf = Buffer.from(resultAb)
 
@@ -148,6 +167,7 @@ export class Cipheriv extends Transform {
 
 export class Decipheriv extends Transform {
     private nativeDecipher: HybridDecipher
+    private isFinalized = false
 
     constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: TransformOptions) {
         super(options)
@@ -178,6 +198,14 @@ export class Decipheriv extends Transform {
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding, outputEncoding?: 'hex' | 'base64' | 'utf8' | 'utf-8'): Buffer | string {
+        if (this.isFinalized) {
+            throw new Error('Trying to add data in unsupported state')
+        }
+        if (data === undefined || data === null) {
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${data}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const dataAb = toArrayBuffer(data, inputEncoding)
         const resultAb = this.nativeDecipher.update(dataAb)
         const resultBuf = Buffer.from(resultAb)
@@ -189,6 +217,10 @@ export class Decipheriv extends Transform {
     }
 
     final(outputEncoding?: 'hex' | 'base64' | 'utf8' | 'utf-8'): Buffer | string {
+        if (this.isFinalized) {
+            throw new Error('Trying to add data in unsupported state')
+        }
+        this.isFinalized = true
         const resultAb = this.nativeDecipher.final()
         const resultBuf = Buffer.from(resultAb)
 

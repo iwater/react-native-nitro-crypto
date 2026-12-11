@@ -2,6 +2,16 @@ import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import type { HybridDiffieHellman } from '../specs/NitroNodeCrypto.nitro'
 
+function encodeDHBuffer(buf: Buffer, encoding?: string): Buffer | string {
+    if (encoding === undefined || encoding === null || encoding === 'buffer') return buf
+    if (typeof encoding !== 'string' || !Buffer.isEncoding(encoding)) {
+        const err = new TypeError(`Unknown encoding: ${encoding}`) as TypeError & { code: string }
+        err.code = 'ERR_UNKNOWN_ENCODING'
+        throw err
+    }
+    return buf.toString(encoding as BufferEncoding)
+}
+
 export class DiffieHellman {
     private nativeDH: HybridDiffieHellman
 
@@ -80,10 +90,7 @@ export class DiffieHellman {
 
     generateKeys(encoding?: 'hex' | 'base64'): Buffer | string {
         const keyAb = this.nativeDH.generateKeys()
-        const keyBuf = Buffer.from(keyAb)
-        if (encoding === 'hex') return keyBuf.toString('hex')
-        if (encoding === 'base64') return keyBuf.toString('base64')
-        return keyBuf
+        return encodeDHBuffer(Buffer.from(keyAb), encoding)
     }
 
     computeSecret(otherPublicKey: string | Buffer | ArrayBuffer, inputEncoding?: 'hex' | 'base64', outputEncoding?: 'hex' | 'base64'): Buffer | string {
@@ -98,45 +105,29 @@ export class DiffieHellman {
         }
 
         const secretAb = this.nativeDH.computeSecret(otherPubAb)
-        const secretBuf = Buffer.from(secretAb)
-
-        if (outputEncoding === 'hex') return secretBuf.toString('hex')
-        if (outputEncoding === 'base64') return secretBuf.toString('base64')
-        return secretBuf
+        return encodeDHBuffer(Buffer.from(secretAb), outputEncoding)
     }
 
     getPrime(encoding?: 'hex' | 'base64'): Buffer | string {
         const ab = this.nativeDH.getPrime()
-        const buf = Buffer.from(ab)
-        if (encoding === 'hex') return buf.toString('hex')
-        if (encoding === 'base64') return buf.toString('base64')
-        return buf
+        return encodeDHBuffer(Buffer.from(ab), encoding)
     }
 
     getGenerator(encoding?: 'hex' | 'base64'): Buffer | string {
         const ab = this.nativeDH.getGenerator()
-        const buf = Buffer.from(ab)
-        if (encoding === 'hex') return buf.toString('hex')
-        if (encoding === 'base64') return buf.toString('base64')
-        return buf
+        return encodeDHBuffer(Buffer.from(ab), encoding)
     }
 
     getPublicKey(encoding?: 'hex' | 'base64'): Buffer | string | undefined {
         const ab = this.nativeDH.getPublicKey()
         if (!ab) return undefined
-        const buf = Buffer.from(ab)
-        if (encoding === 'hex') return buf.toString('hex')
-        if (encoding === 'base64') return buf.toString('base64')
-        return buf
+        return encodeDHBuffer(Buffer.from(ab), encoding)
     }
 
     getPrivateKey(encoding?: 'hex' | 'base64'): Buffer | string | undefined {
         const ab = this.nativeDH.getPrivateKey()
         if (!ab) return undefined
-        const buf = Buffer.from(ab)
-        if (encoding === 'hex') return buf.toString('hex')
-        if (encoding === 'base64') return buf.toString('base64')
-        return buf
+        return encodeDHBuffer(Buffer.from(ab), encoding)
     }
 
     setPublicKey(key: string | Buffer | ArrayBuffer, encoding?: 'hex' | 'base64'): void {

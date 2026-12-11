@@ -230,12 +230,22 @@ export function createECDH(curveName: string): ECDH {
     return new ECDH(curveName)
 }
 
-export function createCipheriv(algorithm: string, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer): Cipheriv & any {
-    return new Cipheriv(algorithm.toLowerCase() as CipherAlgorithm, key, iv)
+export function createCipheriv(algorithm: string, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: any): Cipheriv & any {
+    if (typeof algorithm !== 'string') {
+        const err = new TypeError(`The "cipher" argument must be of type string. Received ${algorithm === null ? 'null' : typeof algorithm}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    return new Cipheriv(algorithm.toLowerCase() as CipherAlgorithm, key, iv, options)
 }
 
-export function createDecipheriv(algorithm: string, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer): Decipheriv & any {
-    return new Decipheriv(algorithm.toLowerCase() as CipherAlgorithm, key, iv)
+export function createDecipheriv(algorithm: string, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: any): Decipheriv & any {
+    if (typeof algorithm !== 'string') {
+        const err = new TypeError(`The "cipher" argument must be of type string. Received ${algorithm === null ? 'null' : typeof algorithm}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    return new Decipheriv(algorithm.toLowerCase() as CipherAlgorithm, key, iv, options)
 }
 
 export function generateKeySync(type: 'hmac' | 'aes', options: { length: number }): KeyObject {
@@ -426,12 +436,13 @@ export function timingSafeEqual(a: Buffer | ArrayBuffer | Uint8Array, b: Buffer 
     return result === 0
 }
 
-function hkdfSync(digest: string, ikm: string | Buffer | ArrayBuffer, salt: string | Buffer | ArrayBuffer, info: string | Buffer | ArrayBuffer, keylen: number): Buffer {
+function hkdfSync(digest: string, ikm: string | Buffer | ArrayBuffer, salt: string | Buffer | ArrayBuffer, info: string | Buffer | ArrayBuffer, keylen: number): ArrayBuffer {
     // Wrapper for polyfill
     const bufIkm = Buffer.from(prepareBuffer(ikm))
     const bufSalt = Buffer.from(prepareBuffer(salt))
     const bufInfo = Buffer.from(prepareBuffer(info))
-    return hkdfPolyfill(digest, bufIkm, bufSalt, bufInfo, keylen)
+    const out = hkdfPolyfill(digest, bufIkm, bufSalt, bufInfo, keylen)
+    return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) as ArrayBuffer
 }
 
 export class DiffieHellmanGroup extends DiffieHellman {
@@ -538,20 +549,40 @@ export const crypto = {
     // 原先这三份手写表与实现**两个方向都不一致**：
     //   声明了没实现的 `aes-128-ecb` / `aes-256-ecb`、漏掉实现了的
     //   `sha3-256/384/512`、`shake128/256`、`aes-192-cbc`、`aes-*-ctr`。
-        getCiphers: () => native.listCiphers(),
-    getHashes: () => native.listHashes(),
-    getCurves: () => native.listCurves(),
-    hash: (algorithm: string, data: string | Buffer | ArrayBuffer | DataView, outputEncoding?: 'hex' | 'base64' | 'buffer') => {
+    getCiphers: () => native.listCiphers().slice().sort(),
+    getHashes: () => native.listHashes().slice().sort(),
+    getCurves: () => native.listCurves().slice().sort(),
+    hash: (algorithm: string, data: string | Buffer | ArrayBuffer | DataView, ...rest: any[]) => {
+        const opts = rest[0];
+        const outputEncoding = typeof opts === 'string' ? opts : (opts?.outputEncoding ?? 'hex');
         const h = createHash(algorithm);
         h.update(data as any);
-        if (!outputEncoding || outputEncoding === 'buffer') return h.digest();
+        if (outputEncoding === 'buffer') return h.digest();
         return h.digest(outputEncoding);
     },
     getCipherInfo: (nameOrNid: string | number, options?: any) => {
-        // Minimal stub
-        return { name: String(nameOrNid), nid: 0, blockSize: 16, ivLength: 16, keyLength: 32, mode: 'cbc' }
+        const key = String(nameOrNid).toLowerCase();
+        if (key === 'aes-128-cbc' || nameOrNid === 419) {
+            return { name: 'aes-128-cbc', nid: 419, blockSize: 16, ivLength: 16, keyLength: 16, mode: 'cbc' };
+        }
+        if (key === 'aes-192-cbc' || nameOrNid === 423) {
+            return { name: 'aes-192-cbc', nid: 423, blockSize: 16, ivLength: 16, keyLength: 24, mode: 'cbc' };
+        }
+        if (key === 'aes-256-cbc' || nameOrNid === 427) {
+            return { name: 'aes-256-cbc', nid: 427, blockSize: 16, ivLength: 16, keyLength: 32, mode: 'cbc' };
+        }
+        if (key === 'aes-128-gcm' || key === 'id-aes128-gcm' || nameOrNid === 895) {
+            return { name: 'id-aes128-gcm', nid: 895, blockSize: 1, ivLength: 12, keyLength: 16, mode: 'gcm' };
+        }
+        if (key === 'aes-192-gcm' || key === 'id-aes192-gcm' || nameOrNid === 898) {
+            return { name: 'id-aes192-gcm', nid: 898, blockSize: 1, ivLength: 12, keyLength: 24, mode: 'gcm' };
+        }
+        if (key === 'aes-256-gcm' || key === 'id-aes256-gcm' || nameOrNid === 901) {
+            return { name: 'id-aes256-gcm', nid: 901, blockSize: 1, ivLength: 12, keyLength: 32, mode: 'gcm' };
+        }
+        return { name: String(nameOrNid), nid: 0, blockSize: 16, ivLength: 16, keyLength: 32, mode: 'cbc' };
     },
-    hkdf: (digest: string, ikm: string | Buffer | ArrayBuffer | DataView, salt: string | Buffer | ArrayBuffer | DataView, info: string | Buffer | ArrayBuffer | DataView, keylen: number, callback: (err: Error | null, derivedKey: Buffer) => void) => {
+    hkdf: (digest: string, ikm: string | Buffer | ArrayBuffer | DataView, salt: string | Buffer | ArrayBuffer | DataView, info: string | Buffer | ArrayBuffer | DataView, keylen: number, callback: (err: Error | null, derivedKey: ArrayBuffer) => void) => {
         setTimeout(() => {
             try {
                 const res = hkdfSync(digest, ikm as any, salt as any, info as any, keylen)

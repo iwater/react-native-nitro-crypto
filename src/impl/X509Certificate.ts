@@ -171,6 +171,11 @@ export class X509Certificate {
      * @returns The email if it matches, undefined otherwise
      */
     checkEmail(email: string, options?: { subject?: 'default' | 'always' | 'never' }): string | undefined {
+        if (typeof email !== 'string') {
+            const err = new TypeError(`The "email" argument must be of type string. Received ${email === null ? 'null' : typeof email}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const checkSubject = options?.subject === 'always' || options?.subject === undefined || options?.subject === 'default'
         const result = this.nativeX509.checkEmail(email, checkSubject)
         return result || undefined
@@ -183,6 +188,11 @@ export class X509Certificate {
      * @returns The matching name if found, undefined otherwise
      */
     checkHost(name: string, options?: { subject?: 'default' | 'always' | 'never', wildcards?: boolean, partialWildcards?: boolean, multiLabelWildcards?: boolean, singleLabelSubdomains?: boolean }): string | undefined {
+        if (typeof name !== 'string') {
+            const err = new TypeError(`The "name" argument must be of type string. Received ${name === null ? 'null' : typeof name}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const wildcards = options?.wildcards !== false // default true
         const result = this.nativeX509.checkHost(name, wildcards)
         return result || undefined
@@ -194,6 +204,11 @@ export class X509Certificate {
      * @returns The IP if it matches, undefined otherwise
      */
     checkIP(ip: string): string | undefined {
+        if (typeof ip !== 'string') {
+            const err = new TypeError(`The "ip" argument must be of type string. Received ${ip === null ? 'null' : typeof ip}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const result = this.nativeX509.checkIP(ip)
         return result || undefined
     }
