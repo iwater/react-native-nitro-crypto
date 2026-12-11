@@ -1,3 +1,4 @@
+import { Transform, type TransformOptions } from 'stream'
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 
@@ -6,13 +7,14 @@ import { native } from '../native'
 // 改算法时以原生侧那张表为准，这里跟着改（当前 22 个）。
 export type HashAlgorithm = 'sha1' | 'sha224' | 'sha256' | 'sha384' | 'sha512' | 'sha512-224' | 'sha512-256' | 'md5' | 'sha3-224' | 'sha3-256' | 'sha3-384' | 'sha3-512' | 'shake128' | 'shake256' | 'ripemd128' | 'ripemd160' | 'ripemd320' | 'blake3' | 'blake2b512' | 'blake2s256' | 'sm3' | 'md5-sha1'
 
-export class Hash {
+export class Hash extends Transform {
     private chunks: ArrayBuffer[] = []
     private outputLength: number | undefined
     /** 已折到底层的算法名（构造期由 `native.hashBase` 解析）。 */
     private algorithm: HashAlgorithm
 
-    constructor(algorithm: HashAlgorithm, options?: { outputLength?: number }) {
+    constructor(algorithm: HashAlgorithm, options?: TransformOptions & { outputLength?: number }) {
+        super(options)
         // ⚠️ 先把 node/OpenSSL 风格的**别名**折到底层再分发：
         //    `RSA-SHA256` → `sha256`、`rmd160` → `ripemd160`、
         //    `id-rsassa-pkcs1-v1_5-with-sha3-256` → `sha3-256` …（共 31 个，实测与底层逐字节相同）
@@ -21,6 +23,24 @@ export class Hash {
         //    解析不出来的名字**原样返回** ⇒ 下面 switch 的 default 会抛，不会静默算错。
         this.algorithm = native.hashBase(algorithm) as HashAlgorithm
         this.outputLength = options?.outputLength
+    }
+
+    _transform(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+        try {
+            this.update(chunk, encoding)
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
+    }
+
+    _flush(callback: (error?: Error | null) => void): void {
+        try {
+            this.push(this.digest())
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding): this {
@@ -145,40 +165,4 @@ export class Hash {
         newHash.chunks = this.chunks.slice()
         return newHash
     }
-
-    // Stream stubs covering common methods and properties
-    readable = true
-    writable = true
-    write(chunk: any, encoding?: any, cb?: any): boolean {
-        this.update(chunk)
-        if (cb) cb()
-        return true
-    }
-    end(chunk?: any, encoding?: any, cb?: any): this {
-        if (chunk) this.update(chunk)
-        if (cb) cb()
-        return this
-    }
-    pipe(dest: any, options?: any): any { return dest }
-    on(event: string, listener: (...args: any[]) => void): this { return this }
-    once(event: string, listener: (...args: any[]) => void): this { return this }
-    emit(event: string, ...args: any[]): boolean { return true }
-    read(size?: number): any { return null }
-    destroy(error?: Error): this { return this }
-    pause(): this { return this }
-    resume(): this { return this }
-    isPaused(): boolean { return false }
-    wrap(oldStream: any): this { return this }
-    push(chunk: any, encoding?: string): boolean { return false }
-    unshift(chunk: any): boolean { return false }
-    addListener(event: string, listener: (...args: any[]) => void): this { return this }
-    removeListener(event: string, listener: (...args: any[]) => void): this { return this }
-    setMaxListeners(n: number): this { return this }
-    getMaxListeners(): number { return 0 }
-    listeners(event: string): Function[] { return [] }
-    rawListeners(event: string): Function[] { return [] }
-    listenerCount(event: string): number { return 0 }
-    prependListener(event: string, listener: (...args: any[]) => void): this { return this }
-    prependOnceListener(event: string, listener: (...args: any[]) => void): this { return this }
-    eventNames(): (string | symbol)[] { return [] }
 }

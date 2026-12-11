@@ -1,3 +1,4 @@
+import { Transform, type TransformOptions } from 'stream'
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import type { HybridCipher, HybridDecipher } from '../specs/NitroNodeCrypto.nitro'
@@ -68,14 +69,35 @@ function validateCipherParams(algorithm: string, keyAb: ArrayBuffer, ivAb: Array
     }
 }
 
-export class Cipheriv {
+export class Cipheriv extends Transform {
     private nativeCipher: HybridCipher
 
-    constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer) {
+    constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: TransformOptions) {
+        super(options)
         const keyAb = ensureArrayBuffer(key)
         const ivAb = ensureArrayBuffer(iv)
         validateCipherParams(algorithm, keyAb, ivAb)
         this.nativeCipher = native.createCipheriv(algorithm, keyAb, ivAb)
+    }
+
+    _transform(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+        try {
+            const out = this.update(chunk, encoding) as Buffer
+            if (out && out.length > 0) this.push(out)
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
+    }
+
+    _flush(callback: (error?: Error | null) => void): void {
+        try {
+            const out = this.final() as Buffer
+            if (out && out.length > 0) this.push(out)
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding, outputEncoding?: 'hex' | 'base64' | 'utf8' | 'utf-8'): Buffer | string {
@@ -124,14 +146,35 @@ export class Cipheriv {
     }
 }
 
-export class Decipheriv {
+export class Decipheriv extends Transform {
     private nativeDecipher: HybridDecipher
 
-    constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer) {
+    constructor(algorithm: CipherAlgorithm, key: Buffer | ArrayBuffer, iv: Buffer | ArrayBuffer, options?: TransformOptions) {
+        super(options)
         const keyAb = ensureArrayBuffer(key)
         const ivAb = ensureArrayBuffer(iv)
         validateCipherParams(algorithm, keyAb, ivAb)
         this.nativeDecipher = native.createDecipheriv(algorithm, keyAb, ivAb)
+    }
+
+    _transform(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+        try {
+            const out = this.update(chunk, encoding) as Buffer
+            if (out && out.length > 0) this.push(out)
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
+    }
+
+    _flush(callback: (error?: Error | null) => void): void {
+        try {
+            const out = this.final() as Buffer
+            if (out && out.length > 0) this.push(out)
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding, outputEncoding?: 'hex' | 'base64' | 'utf8' | 'utf-8'): Buffer | string {

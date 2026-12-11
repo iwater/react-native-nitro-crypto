@@ -1,3 +1,4 @@
+import { Writable, type WritableOptions } from 'stream'
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import type { HybridSign, HybridVerify } from '../specs/NitroNodeCrypto.nitro'
@@ -6,11 +7,21 @@ import { KeyObject } from './KeyObject'
 
 export type SignAlgorithm = 'rsa-sha256' | 'sha256' | 'rsa-sha1' | 'sha1' | 'rsa-pss-sha256' | 'rsa-pss' | 'ecdsa-sha256' | 'ecdsa' | 'ec' | 'ed25519' | 'ed448'
 
-export class Sign {
+export class Sign extends Writable {
     private nativeSign: HybridSign
 
-    constructor(algorithm: SignAlgorithm) {
+    constructor(algorithm: SignAlgorithm, options?: WritableOptions) {
+        super(options)
         this.nativeSign = native.createSign(algorithm)
+    }
+
+    _write(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+        try {
+            this.update(chunk, encoding)
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding): this {
@@ -37,11 +48,21 @@ export class Sign {
     }
 }
 
-export class Verify {
+export class Verify extends Writable {
     private nativeVerify: HybridVerify
 
-    constructor(algorithm: SignAlgorithm) {
+    constructor(algorithm: SignAlgorithm, options?: WritableOptions) {
+        super(options)
         this.nativeVerify = native.createVerify(algorithm)
+    }
+
+    _write(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+        try {
+            this.update(chunk, encoding)
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
     }
 
     update(data: string | Buffer | ArrayBuffer, inputEncoding?: BufferEncoding): this {

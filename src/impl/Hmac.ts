@@ -1,3 +1,4 @@
+import { Transform, type TransformOptions } from 'stream'
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import { binaryLikeToArrayBuffer, type BinaryLike } from './utils'
@@ -5,11 +6,12 @@ import type { KeyObject } from './KeyObject'
 
 export type HmacAlgorithm = string // 'sha256' | 'sha1' | ...
 
-export class Hmac {
+export class Hmac extends Transform {
     private nativeHmac: any // HybridHmac
     private isFinalized = false
 
-    constructor(private algorithm: HmacAlgorithm, key: BinaryLike | Buffer | ArrayBuffer | KeyObject) {
+    constructor(private algorithm: HmacAlgorithm, key: BinaryLike | Buffer | ArrayBuffer | KeyObject, options?: TransformOptions) {
+        super(options)
         let keyBuffer: ArrayBuffer
         if (key && typeof key === 'object' && 'type' in key && (key.type === 'secret' || key.type === 'private' || key.type === 'public')) {
             // KeyObject - export to get the raw key
@@ -29,6 +31,24 @@ export class Hmac {
 
         // Initialize native HMAC
         this.nativeHmac = native.createHmac(algorithm, keyBuffer)
+    }
+
+    _transform(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+        try {
+            this.update(chunk, encoding)
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
+    }
+
+    _flush(callback: (error?: Error | null) => void): void {
+        try {
+            this.push(this.digest())
+            callback()
+        } catch (err) {
+            callback(err as Error)
+        }
     }
 
 
