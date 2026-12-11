@@ -77,7 +77,7 @@ export function randomFillSync<T extends Buffer | ArrayBuffer | ArrayBufferView>
     size?: number
 ): T {
     if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
-        const err = new TypeError(`The "buffer" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(buffer)}`) as TypeError & { code: string }
+        const err = new TypeError(`The "buf" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(buffer)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
@@ -98,8 +98,13 @@ export function randomFillSync<T extends Buffer | ArrayBuffer | ArrayBufferView>
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
-    if (!Number.isInteger(sz) || sz < 0 || offset + sz > totalByteLength) {
-        const err = new RangeError(`The value of "size" is out of range. It must be >= 0 && <= ${totalByteLength - offset}. Received ${sz}`) as RangeError & { code: string }
+    if (!Number.isInteger(sz) || sz < 0) {
+        const err = new RangeError(`The value of "size" is out of range. It must be >= 0 && <= ${totalByteLength}. Received ${sz}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+    if (offset + sz > totalByteLength) {
+        const err = new RangeError(`The value of "size + offset" is out of range. It must be <= ${totalByteLength}. Received ${offset + sz}`) as RangeError & { code: string }
         err.code = 'ERR_OUT_OF_RANGE'
         throw err
     }
@@ -441,10 +446,6 @@ export function checkPrime(candidate: Buffer | ArrayBuffer | bigint, options: ob
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
-    try {
-        const result = checkPrimeSync(candidate)
-        setTimeout(() => cb(null, result), 0)
-    } catch (err) {
-        setTimeout(() => cb(err as Error, false), 0)
-    }
+    const result = checkPrimeSync(candidate)
+    setTimeout(() => cb(null, result), 0)
 }

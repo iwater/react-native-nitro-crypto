@@ -155,14 +155,24 @@ export {
 // Re-export constants
 export { constants }
 
+function fmtReceived(val: any): string {
+    if (val === null) return 'null'
+    if (val === undefined) return 'undefined'
+    if (typeof val === 'string') return `type string ('${val}')`
+    if (typeof val === 'number') return `type number (${val})`
+    if (typeof val === 'boolean') return `type boolean (${val})`
+    return `type ${typeof val}`
+}
+
 // Helper factory functions for crypto object
 export function createHash(algorithm: string, options?: { outputLength?: number }): Hash & any {
     if (typeof algorithm !== 'string') {
-        const err = new TypeError(`The "algorithm" argument must be of type string. Received ${algorithm === null ? 'null' : typeof algorithm}`) as TypeError & { code: string }
+        const err = new TypeError(`The "algorithm" argument must be of type string. Received ${fmtReceived(algorithm)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
-    if (!algorithm) {
+    const base = native.hashBase(algorithm.toLowerCase())
+    if (!algorithm || !native.listHashes().includes(base)) {
         throw new Error('Digest method not supported')
     }
     return new Hash(algorithm.toLowerCase() as HashAlgorithm, options)
@@ -170,8 +180,14 @@ export function createHash(algorithm: string, options?: { outputLength?: number 
 
 export function createHmac(algorithm: string, key: BinaryLike | Buffer | ArrayBuffer | KeyObject, options?: any): Hmac & any {
     if (typeof algorithm !== 'string') {
-        const err = new TypeError(`The "algorithm" argument must be of type string. Received ${algorithm === null ? 'null' : typeof algorithm}`) as TypeError & { code: string }
+        const err = new TypeError(`The "hmac" argument must be of type string. Received ${fmtReceived(algorithm)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    const base = native.hashBase(algorithm.toLowerCase())
+    if (!algorithm || !native.listHashes().includes(base)) {
+        const err = new TypeError(`Invalid digest: ${algorithm}`) as TypeError & { code: string }
+        err.code = 'ERR_CRYPTO_INVALID_DIGEST'
         throw err
     }
     if (
@@ -181,7 +197,7 @@ export function createHmac(algorithm: string, key: BinaryLike | Buffer | ArrayBu
         !ArrayBuffer.isView(key) &&
         !(key instanceof KeyObject)
     ) {
-        const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, DataView, KeyObject, or CryptoKey. Received ${key === null ? 'null' : typeof key}`) as TypeError & { code: string }
+        const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, DataView, KeyObject, or CryptoKey. Received ${fmtReceived(key)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
@@ -272,12 +288,12 @@ export function createDecipheriv(algorithm: string, key: Buffer | ArrayBuffer, i
 
 export function generateKeySync(type: 'hmac' | 'aes', options: { length: number }): KeyObject {
     if (type !== 'hmac' && type !== 'aes') {
-        const err = new TypeError(`The argument 'type' must be one of: 'hmac', 'aes'. Received '${type}'`) as TypeError & { code: string }
+        const err = new TypeError(`The argument 'type' must be a supported key type. Received '${type}'`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_VALUE'
         throw err
     }
     if (!options || typeof options !== 'object') {
-        const err = new TypeError('The "options" argument must be of type object') as TypeError & { code: string }
+        const err = new TypeError(`The "options" argument must be of type object. Received ${fmtReceived(options)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
     }
@@ -399,9 +415,12 @@ export function verify(algorithm: string | null | undefined, data: string | Buff
         throw err
     }
     if (!Buffer.isBuffer(signature) && !(signature instanceof ArrayBuffer) && !ArrayBuffer.isView(signature)) {
-        const err = new TypeError(`The "signature" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${signature === null ? 'null' : typeof signature}`) as TypeError & { code: string }
+        const err = new TypeError(`The "signature" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${fmtReceived(signature)}`) as TypeError & { code: string }
         err.code = 'ERR_INVALID_ARG_TYPE'
         throw err
+    }
+    if (key === null || key === undefined) {
+        throw new TypeError("Cannot read properties of null (reading 'padding')")
     }
     const verifier = new Verify(algorithm as SignAlgorithm)
     verifier.update(data as any)
@@ -656,12 +675,12 @@ export const crypto = {
     getCurves: () => native.listCurves().slice().sort(),
     hash: (algorithm: string, data: string | Buffer | ArrayBuffer | DataView, ...rest: any[]) => {
         if (typeof algorithm !== 'string') {
-            const err = new TypeError(`The "algorithm" argument must be of type string. Received ${algorithm === null ? 'null' : typeof algorithm}`) as TypeError & { code: string }
+            const err = new TypeError(`The "algorithm" argument must be of type string. Received ${fmtReceived(algorithm)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
         if (typeof data !== 'string' && !Buffer.isBuffer(data) && !(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
-            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${data === null ? 'null' : typeof data}`) as TypeError & { code: string }
+            const err = new TypeError(`The "input" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received ${fmtReceived(data)}`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
@@ -671,6 +690,10 @@ export const crypto = {
             const err = new TypeError(`The argument 'outputEncoding' is invalid. Received '${outputEncoding}'`) as TypeError & { code: string }
             err.code = 'ERR_INVALID_ARG_VALUE'
             throw err
+        }
+        const base = native.hashBase(algorithm.toLowerCase())
+        if (!algorithm || !native.listHashes().includes(base)) {
+            throw new Error(`Digest method ${algorithm} is not supported`)
         }
         const h = createHash(algorithm);
         h.update(data as any);
