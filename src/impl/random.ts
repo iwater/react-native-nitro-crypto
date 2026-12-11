@@ -5,6 +5,16 @@ import { prepareBuffer, toArrayBuffer } from './utils'
 export function randomBytes(size: number): Buffer
 export function randomBytes(size: number, callback: (err: Error | null, buf: Buffer) => void): void
 export function randomBytes(size: number, callback?: (err: Error | null, buf: Buffer) => void): Buffer | void {
+    if (typeof size !== 'number' || Number.isNaN(size)) {
+        const err = new TypeError(`The "size" argument must be of type number. Received ${size}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isInteger(size) || size < 0 || size > 2147483647) {
+        const err = new RangeError(`The value of "size" is out of range. It must be >= 0 && <= 2147483647. Received ${size}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
     const ab = native.randomBytes(size)
     const buf = Buffer.from(ab)
     if (callback) {
@@ -132,7 +142,11 @@ export function randomInt(minOrMax: number, maxOrCallback?: number | ((err: Erro
     }
 
     const range = max - min
-    if (range <= 0) throw new Error('max must be greater than min')
+    if (range <= 0) {
+        const err = new RangeError(`The value of "max" is out of range. It must be greater than the value of "min" (${min}). Received ${max}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
 
     // Sync implementation:
     const randBuf = native.randomBytes(4) // 32-bit int
@@ -157,6 +171,18 @@ export function getRandomValues<T extends ArrayBufferView>(array: T): T {
 }
 
 export function randomUUID(options?: { disableEntropyCache?: boolean }): string {
+    if (options !== undefined) {
+        if (options === null || typeof options !== 'object') {
+            const err = new TypeError(`The "options" argument must be of type object. Received ${options}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        if (options.disableEntropyCache !== undefined && typeof options.disableEntropyCache !== 'boolean') {
+            const err = new TypeError(`The "options.disableEntropyCache" property must be of type boolean. Received type ${typeof options.disableEntropyCache} ('${options.disableEntropyCache}')`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+    }
     const buf = native.randomBytes(16)
     const bytes = new Uint8Array(buf)
 
@@ -190,12 +216,34 @@ export function pbkdf2Sync(password: string | Buffer | ArrayBuffer, salt: string
     return Buffer.from(res)
 }
 
+function validateScryptParams(keylen: number, options?: { N?: number, r?: number, p?: number, cost?: number, blockSize?: number, parallelization?: number, maxmem?: number }): { N: number, r: number, p: number } {
+    if (typeof keylen !== 'number' || !Number.isInteger(keylen) || keylen < 0) {
+        const err = new RangeError(`The value of "keylen" is out of range. It must be >= 0 && <= 2147483647. Received ${keylen}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+    const N = options?.N ?? options?.cost ?? 16384
+    const r = options?.r ?? options?.blockSize ?? 8
+    const p = options?.p ?? options?.parallelization ?? 1
+    const maxmem = options?.maxmem ?? 32 * 1024 * 1024
+    if (
+        typeof N !== 'number' || N <= 1 || (N & (N - 1)) !== 0 ||
+        typeof r !== 'number' || r <= 0 ||
+        typeof p !== 'number' || p <= 0 ||
+        128 * N * r > maxmem
+    ) {
+        const err = new RangeError('Invalid scrypt params') as RangeError & { code: string }
+        err.code = 'ERR_CRYPTO_INVALID_SCRYPT_PARAMS'
+        throw err
+    }
+    return { N, r, p }
+}
+
 export function scryptSync(password: string | Buffer | ArrayBuffer, salt: string | Buffer | ArrayBuffer, keylen: number, options?: { N?: number, r?: number, p?: number, maxmem?: number }): Buffer {
+    const { N, r, p } = validateScryptParams(keylen, options)
+    if (keylen === 0) return Buffer.alloc(0)
     const passBuf = prepareBuffer(password)
     const saltBuf = prepareBuffer(salt)
-    const N = options?.N ?? 16384
-    const r = options?.r ?? 8
-    const p = options?.p ?? 1
 
     return Buffer.from(native.scrypt(passBuf, saltBuf, N, r, p, keylen))
 }
@@ -207,13 +255,19 @@ export function scrypt(password: string | Buffer | ArrayBuffer, salt: string | B
         cb = options
         opts = {}
     }
+    if (typeof cb !== 'function') {
+        const err = new TypeError('The "callback" argument must be of type function') as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    validateScryptParams(keylen, opts)
 
     setTimeout(() => {
         try {
             const res = scryptSync(password, salt, keylen, opts)
-            if (cb) cb(null, res)
+            cb!(null, res)
         } catch (err: any) {
-            if (cb) cb(err, null as any)
+            cb!(err, null as any)
         }
     }, 0)
 }
@@ -257,13 +311,28 @@ export function argon2(password: string | Buffer | ArrayBuffer, salt: string | B
     }, 0)
 }
 
-export function generatePrimeSync(size: number, options?: { bigint?: boolean }): Buffer | bigint {
+function validatePrimeSize(size: any): number {
+    if (typeof size !== 'number' || Number.isNaN(size)) {
+        const err = new TypeError(`The "size" argument must be of type number. Received ${typeof size === 'string' ? `type string ('${size}')` : size}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isInteger(size) || size <= 0) {
+        const err = new RangeError(`The value of "size" is out of range. It must be > 0. Received ${size}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+    return size
+}
+
+export function generatePrimeSync(size: number, options?: { bigint?: boolean }): ArrayBuffer | bigint {
+    validatePrimeSize(size)
     const ab = native.generatePrimeSync(size)
-    const buf = Buffer.from(ab)
     if (options?.bigint) {
+        const buf = Buffer.from(ab)
         return BigInt('0x' + buf.toString('hex'))
     }
-    return buf
+    return ab
 }
 
 export function checkPrimeSync(candidate: Buffer | ArrayBuffer | bigint): boolean {
@@ -277,12 +346,27 @@ export function checkPrimeSync(candidate: Buffer | ArrayBuffer | bigint): boolea
     return native.checkPrimeSync(ab)
 }
 
-export function generatePrime(size: number, options: { bigint?: boolean } | undefined, callback: (err: Error | null, prime: Buffer | bigint) => void): void {
+export function generatePrime(size: number, options: { bigint?: boolean } | ((err: Error | null, prime: ArrayBuffer | bigint) => void) | undefined, callback?: (err: Error | null, prime: ArrayBuffer | bigint) => void): void {
+    let opts: { bigint?: boolean } | undefined
+    let cb: ((err: Error | null, prime: ArrayBuffer | bigint) => void) | undefined
+    if (typeof options === 'function') {
+        cb = options
+        opts = undefined
+    } else {
+        opts = options
+        cb = callback
+    }
+    if (typeof cb !== 'function') {
+        const err = new TypeError('The "callback" argument must be of type function') as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    validatePrimeSize(size)
     try {
-        const result = generatePrimeSync(size, options)
-        setTimeout(() => callback(null, result), 0)
+        const result = generatePrimeSync(size, opts)
+        setTimeout(() => cb!(null, result), 0)
     } catch (err) {
-        setTimeout(() => callback(err as Error, Buffer.alloc(0)), 0)
+        setTimeout(() => cb!(err as Error, new ArrayBuffer(0)), 0)
     }
 }
 

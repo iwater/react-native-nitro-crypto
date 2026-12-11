@@ -2,6 +2,56 @@ import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
 import { Hmac } from './Hmac'
 
+function validatePbkdf2Params(
+    password: any,
+    salt: any,
+    iterations: number,
+    keylen: number,
+    digest: string
+): void {
+    if (typeof digest !== 'string' || !digest) {
+        const err = new TypeError(`The "digest" argument must be of type string. Received ${digest}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    const dig = digest.toLowerCase()
+    if (!['sha1', 'sha256', 'sha384', 'sha512', 'md5'].includes(dig)) {
+        const err = new TypeError(`Invalid digest: ${digest}`) as TypeError & { code: string }
+        err.code = 'ERR_CRYPTO_INVALID_DIGEST'
+        throw err
+    }
+    if (typeof iterations !== 'number' || !Number.isInteger(iterations) || iterations < 1) {
+        const err = new RangeError(`The value of "iterations" is out of range. It must be >= 1 && <= 2147483647. Received ${iterations}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+    if (typeof keylen !== 'number' || !Number.isInteger(keylen) || keylen < 0) {
+        const err = new RangeError(`The value of "keylen" is out of range. It must be >= 0 && <= 2147483647. Received ${keylen}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+    if (
+        typeof password !== 'string' &&
+        !Buffer.isBuffer(password) &&
+        !(password instanceof ArrayBuffer) &&
+        !ArrayBuffer.isView(password)
+    ) {
+        const err = new TypeError('The "password" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView') as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (
+        typeof salt !== 'string' &&
+        !Buffer.isBuffer(salt) &&
+        !(salt instanceof ArrayBuffer) &&
+        !ArrayBuffer.isView(salt)
+    ) {
+        const err = new TypeError('The "salt" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView') as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+}
+
 export function pbkdf2Sync(
     password: string | Buffer | ArrayBuffer,
     salt: string | Buffer | ArrayBuffer,
@@ -9,9 +59,8 @@ export function pbkdf2Sync(
     keylen: number,
     digest: string = 'sha1'
 ): Buffer {
-    // Parameter validation
-    if (iterations < 1) throw new TypeError('Iterations must be a positive integer')
-    if (keylen < 0) throw new TypeError('Key length must be a positive integer')
+    validatePbkdf2Params(password, salt, iterations, keylen, digest)
+    if (keylen === 0) return Buffer.alloc(0)
 
     // Prepare buffers
     const pwdBuf = prepareBuffer(password)
@@ -88,6 +137,12 @@ export function pbkdf2(
     digest: string,
     callback: (err: Error | null, derivedKey: Buffer) => void
 ): void {
+    if (typeof callback !== 'function') {
+        const err = new TypeError('The "callback" argument must be of type function') as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    validatePbkdf2Params(password, salt, iterations, keylen, digest)
     setTimeout(() => {
         try {
             const res = pbkdf2Sync(password, salt, iterations, keylen, digest)

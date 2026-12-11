@@ -157,10 +157,34 @@ export { constants }
 
 // Helper factory functions for crypto object
 export function createHash(algorithm: string, options?: { outputLength?: number }): Hash & any {
+    if (typeof algorithm !== 'string') {
+        const err = new TypeError(`The "algorithm" argument must be of type string. Received ${algorithm === null ? 'null' : typeof algorithm}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!algorithm) {
+        throw new Error('Digest method not supported')
+    }
     return new Hash(algorithm.toLowerCase() as HashAlgorithm, options)
 }
 
 export function createHmac(algorithm: string, key: BinaryLike | Buffer | ArrayBuffer | KeyObject, options?: any): Hmac & any {
+    if (typeof algorithm !== 'string') {
+        const err = new TypeError(`The "algorithm" argument must be of type string. Received ${algorithm === null ? 'null' : typeof algorithm}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (
+        typeof key !== 'string' &&
+        !Buffer.isBuffer(key) &&
+        !(key instanceof ArrayBuffer) &&
+        !ArrayBuffer.isView(key) &&
+        !(key instanceof KeyObject)
+    ) {
+        const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, DataView, KeyObject, or CryptoKey. Received ${key === null ? 'null' : typeof key}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
     return new Hmac(algorithm.toLowerCase() as HmacAlgorithm, key)
 }
 
@@ -422,10 +446,24 @@ export function publicDecrypt(key: PublicKeyInput, buffer: Buffer | ArrayBuffer 
     return Buffer.from(res)
 }
 
+function assertBufferSource(val: any, name: string): void {
+    if (!Buffer.isBuffer(val) && !(val instanceof ArrayBuffer) && !ArrayBuffer.isView(val)) {
+        const err = new TypeError(`The "${name}" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${val === null ? 'null' : typeof val}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+}
+
 export function timingSafeEqual(a: Buffer | ArrayBuffer | Uint8Array, b: Buffer | ArrayBuffer | Uint8Array): boolean {
+    assertBufferSource(a, 'buf1')
+    assertBufferSource(b, 'buf2')
     const bufA = prepareBuffer(a)
     const bufB = prepareBuffer(b)
-    if (bufA.byteLength !== bufB.byteLength) return false
+    if (bufA.byteLength !== bufB.byteLength) {
+        const err = new RangeError('Input buffers must have the same byte length') as RangeError & { code: string }
+        err.code = 'ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH'
+        throw err
+    }
 
     const viewA = new Uint8Array(bufA)
     const viewB = new Uint8Array(bufB)
@@ -436,7 +474,28 @@ export function timingSafeEqual(a: Buffer | ArrayBuffer | Uint8Array, b: Buffer 
     return result === 0
 }
 
+function validateHkdfParams(digest: any, keylen: any): void {
+    if (typeof digest !== 'string') {
+        const err = new TypeError(`The "digest" argument must be of type string. Received ${digest}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    const base = native.hashBase(digest.toLowerCase())
+    if (!native.listHashes().includes(base)) {
+        const err = new TypeError(`Invalid digest: ${digest}`) as TypeError & { code: string }
+        err.code = 'ERR_CRYPTO_INVALID_DIGEST'
+        throw err
+    }
+    if (typeof keylen !== 'number' || !Number.isInteger(keylen) || keylen < 0) {
+        const err = new RangeError(`The value of "keylen" is out of range. It must be >= 0. Received ${keylen}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+}
+
 function hkdfSync(digest: string, ikm: string | Buffer | ArrayBuffer, salt: string | Buffer | ArrayBuffer, info: string | Buffer | ArrayBuffer, keylen: number): ArrayBuffer {
+    validateHkdfParams(digest, keylen)
+    if (keylen === 0) return new ArrayBuffer(0)
     // Wrapper for polyfill
     const bufIkm = Buffer.from(prepareBuffer(ikm))
     const bufSalt = Buffer.from(prepareBuffer(salt))
@@ -583,6 +642,12 @@ export const crypto = {
         return { name: String(nameOrNid), nid: 0, blockSize: 16, ivLength: 16, keyLength: 32, mode: 'cbc' };
     },
     hkdf: (digest: string, ikm: string | Buffer | ArrayBuffer | DataView, salt: string | Buffer | ArrayBuffer | DataView, info: string | Buffer | ArrayBuffer | DataView, keylen: number, callback: (err: Error | null, derivedKey: ArrayBuffer) => void) => {
+        if (typeof callback !== 'function') {
+            const err = new TypeError('The "callback" argument must be of type function') as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        validateHkdfParams(digest, keylen)
         setTimeout(() => {
             try {
                 const res = hkdfSync(digest, ikm as any, salt as any, info as any, keylen)
