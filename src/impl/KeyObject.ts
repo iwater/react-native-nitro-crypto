@@ -259,6 +259,11 @@ function maybePemToDer(input: string | Buffer | ArrayBuffer, formatHint?: string
  * Compatible with Node.js crypto.createSecretKey API.
  */
 export function createSecretKey(key: string | Buffer | ArrayBuffer, encoding?: BufferEncoding): KeyObject {
+    if (typeof key !== 'string' && !Buffer.isBuffer(key) && !(key instanceof ArrayBuffer) && !ArrayBuffer.isView(key)) {
+        const err = new TypeError(`The "key" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(key)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
     let keyAb: ArrayBuffer
     if (typeof key === 'string') {
         if (encoding) {
@@ -295,12 +300,27 @@ export function createPublicKey(key: string | Buffer | ArrayBuffer | KeyObject |
         return rawKey
     }
 
-    const keyAb = maybePemToDer(rawKey as any, formatHint)
-    const hybridKey = native.createKeyObjectPublic(keyAb)
-    if (!hybridKey) {
-        throw new Error('Failed to parse public key (expected valid PEM/DER key material)')
+    if (typeof rawKey !== 'string' && !Buffer.isBuffer(rawKey) && !(rawKey instanceof ArrayBuffer) && !ArrayBuffer.isView(rawKey)) {
+        const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, DataView, KeyObject, or CryptoKey. Received ${formatReceived(rawKey)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
     }
-    return new KeyObject(hybridKey)
+
+    try {
+        const keyAb = maybePemToDer(rawKey as any, formatHint)
+        const hybridKey = native.createKeyObjectPublic(keyAb)
+        if (!hybridKey) {
+            const err = new Error('error:1E08010C:DECODER routines::unsupported') as Error & { code: string }
+            err.code = 'ERR_OSSL_UNSUPPORTED'
+            throw err
+        }
+        return new KeyObject(hybridKey)
+    } catch (e: any) {
+        if (e?.code === 'ERR_OSSL_UNSUPPORTED') throw e
+        const err = new Error('error:1E08010C:DECODER routines::unsupported') as Error & { code: string }
+        err.code = 'ERR_OSSL_UNSUPPORTED'
+        throw err
+    }
 }
 
 /**
@@ -322,12 +342,27 @@ export function createPrivateKey(key: string | Buffer | ArrayBuffer | KeyObject 
         return rawKey
     }
 
-    const keyAb = maybePemToDer(rawKey as any, formatHint)
-    const hybridKey = native.createKeyObjectPrivate(keyAb)
-    if (!hybridKey) {
-        throw new Error('Failed to parse private key (expected valid PEM/DER key material)')
+    if (typeof rawKey !== 'string' && !Buffer.isBuffer(rawKey) && !(rawKey instanceof ArrayBuffer) && !ArrayBuffer.isView(rawKey)) {
+        const err = new TypeError(`The "key" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(rawKey)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
     }
-    return new KeyObject(hybridKey)
+
+    try {
+        const keyAb = maybePemToDer(rawKey as any, formatHint)
+        const hybridKey = native.createKeyObjectPrivate(keyAb)
+        if (!hybridKey) {
+            const err = new Error('error:1E08010C:DECODER routines::unsupported') as Error & { code: string }
+            err.code = 'ERR_OSSL_UNSUPPORTED'
+            throw err
+        }
+        return new KeyObject(hybridKey)
+    } catch (e: any) {
+        if (e?.code === 'ERR_OSSL_UNSUPPORTED') throw e
+        const err = new Error('error:1E08010C:DECODER routines::unsupported') as Error & { code: string }
+        err.code = 'ERR_OSSL_UNSUPPORTED'
+        throw err
+    }
 }
 
 export function createKeyObjectFromRaw(data: ArrayBuffer, algorithm: number, is_public: boolean): HybridKeyObject {
@@ -447,7 +482,14 @@ export function generateKeyPairSync(
             privateKey: new KeyObject(privateKey)
         }
     } else {
-        throw new Error(`generateKeyPairSync not implemented for ${type}`)
+        if (typeof type !== 'string') {
+            const err = new TypeError(`The "type" argument must be of type string. Received ${formatReceived(type)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        const err = new TypeError(`The argument 'type' must be a supported key type. Received '${type}'`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_VALUE'
+        throw err
     }
 
 

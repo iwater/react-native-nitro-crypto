@@ -374,6 +374,17 @@ export function generateKey(type: 'hmac' | 'aes', options: { length: number }, c
 }
 
 export function generateKeyPair(type: 'rsa' | 'ec' | 'ed25519' | 'ed448' | 'x25519' | 'x448' | 'dsa' | 'rsa-pss', options: any, callback: (err: Error | null, publicKey: any, privateKey: any) => void): void {
+    if (typeof type !== 'string') {
+        const err = new TypeError(`The "type" argument must be of type string. Received ${formatReceived(type)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    const supported = ['rsa', 'rsa-pss', 'ec', 'ed25519', 'ed448', 'x25519', 'x448', 'dsa', 'dh', 'ml-kem-512', 'ml-kem-768', 'ml-kem-1024', 'ml-dsa-44', 'ml-dsa-65', 'ml-dsa-87']
+    if (!supported.includes(type)) {
+        const err = new TypeError(`The argument 'type' must be a supported key type. Received '${type}'`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_VALUE'
+        throw err
+    }
     setTimeout(() => {
         try {
             const res = generateKeyPairSync(type, options)
@@ -650,9 +661,18 @@ function hkdfSync(digest: string, ikm: string | Buffer | ArrayBuffer, salt: stri
 
 export class DiffieHellmanGroup extends DiffieHellman {
     constructor(name: string) {
+        if (typeof name !== 'string') {
+            const err = new TypeError('Group name must be a string') as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const group = DH_GROUPS[name]
-        if (!group) throw new Error(`Unknown Diffie-Hellman group: ${name}`)
-        super(group.prime, group.generator)
+        if (!group) {
+            const err = new Error('Unknown DH group') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_UNKNOWN_DH_GROUP'
+            throw err
+        }
+        super(Buffer.from(group.prime, 'hex'), group.generator)
     }
 }
 

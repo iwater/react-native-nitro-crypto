@@ -1,6 +1,6 @@
 import { Buffer } from 'react-native-nitro-buffer'
 import { native } from '../native'
-import { toArrayBuffer } from './utils'
+import { toArrayBuffer, formatReceived } from './utils'
 import { KeyObject, createPublicKey } from './KeyObject'
 import type { HybridX509Certificate } from '../specs/NitroNodeCrypto.nitro'
 
@@ -211,6 +211,11 @@ export class X509Certificate {
      * @returns true if verification succeeds, false otherwise
      */
     verify(publicKey: KeyObject): boolean {
+        if (!(publicKey instanceof KeyObject)) {
+            const err = new TypeError(`The "pkey" argument must be an instance of KeyObject. Received ${formatReceived(publicKey)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const keyDer = publicKey.export({ format: 'der', type: 'spki' }) as Buffer
         return this.nativeX509.verify(keyDer.buffer.slice(keyDer.byteOffset, keyDer.byteOffset + keyDer.byteLength))
     }

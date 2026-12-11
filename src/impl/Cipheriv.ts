@@ -50,6 +50,11 @@ function expectedAesKeyLength(algorithm: string): number | null {
 }
 
 function validateCipherParams(algorithm: string, keyAb: ArrayBuffer, ivAb: ArrayBuffer): void {
+    if (typeof algorithm !== 'string') {
+        const err = new TypeError(`The "cipher" argument must be of type string. Received ${formatReceived(algorithm)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
     if (!native.listCiphers().includes(algorithm)) {
         const err = new Error('Unknown cipher') as Error & { code: string }
         err.code = 'ERR_CRYPTO_UNKNOWN_CIPHER'
