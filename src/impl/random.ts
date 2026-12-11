@@ -76,13 +76,32 @@ export function randomFillSync<T extends Buffer | ArrayBuffer | ArrayBufferView>
     offset = 0,
     size?: number
 ): T {
+    if (!Buffer.isBuffer(buffer) && !(buffer instanceof ArrayBuffer) && !ArrayBuffer.isView(buffer)) {
+        const err = new TypeError(`The "buffer" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(buffer)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
     const totalByteLength = buffer.byteLength
-    if (typeof offset !== 'number' || offset < 0 || offset > totalByteLength) {
-        throw new RangeError(`offset is out of bounds: offset=${offset}, length=${totalByteLength}`)
+    if (typeof offset !== 'number' || Number.isNaN(offset)) {
+        const err = new TypeError(`The "offset" argument must be of type number. Received ${formatReceived(offset)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isInteger(offset) || offset < 0 || offset > totalByteLength) {
+        const err = new RangeError(`The value of "offset" is out of range. It must be >= 0 && <= ${totalByteLength}. Received ${offset}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
     }
     const sz = size ?? (totalByteLength - offset)
-    if (typeof sz !== 'number' || sz < 0 || offset + sz > totalByteLength) {
-        throw new RangeError(`size is out of bounds: offset=${offset}, size=${sz}, length=${totalByteLength}`)
+    if (typeof sz !== 'number' || Number.isNaN(sz)) {
+        const err = new TypeError(`The "size" argument must be of type number. Received ${formatReceived(sz)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isInteger(sz) || sz < 0 || offset + sz > totalByteLength) {
+        const err = new RangeError(`The value of "size" is out of range. It must be >= 0 && <= ${totalByteLength - offset}. Received ${sz}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
     }
     if (sz === 0) {
         return buffer
@@ -126,12 +145,18 @@ export function randomFill<T extends Buffer | ArrayBuffer | ArrayBufferView>(
         }
     }
 
+    if (typeof cb !== 'function') {
+        const err = new TypeError(`The "callback" argument must be of type function. Received ${formatReceived(cb)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+
     setTimeout(() => {
         try {
             randomFillSync(buffer, off, sz)
-            if (cb) cb(null, buffer)
+            cb!(null, buffer)
         } catch (err: any) {
-            if (cb) cb(err, buffer)
+            cb!(err, buffer)
         }
     }, 0)
 }
@@ -368,10 +393,19 @@ export function generatePrimeSync(size: number, options?: { bigint?: boolean }):
 export function checkPrimeSync(candidate: Buffer | ArrayBuffer | bigint): boolean {
     let ab: ArrayBuffer
     if (typeof candidate === 'bigint') {
+        if (candidate < 0n) {
+            const err = new RangeError(`The value of "candidate" is out of range. It must be >= 0. Received ${candidate}`) as RangeError & { code: string }
+            err.code = 'ERR_OUT_OF_RANGE'
+            throw err
+        }
         const hex = candidate.toString(16)
         ab = Buffer.from(hex.length % 2 ? '0' + hex : hex, 'hex').buffer as ArrayBuffer
-    } else {
+    } else if (Buffer.isBuffer(candidate) || candidate instanceof ArrayBuffer || ArrayBuffer.isView(candidate)) {
         ab = toArrayBuffer(candidate)
+    } else {
+        const err = new TypeError(`The "candidate" argument must be of type bigint or an instance of ArrayBuffer, TypedArray, Buffer, or DataView. Received ${formatReceived(candidate)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
     }
     return native.checkPrimeSync(ab)
 }
@@ -400,11 +434,17 @@ export function generatePrime(size: number, options: { bigint?: boolean } | ((er
     }
 }
 
-export function checkPrime(candidate: Buffer | ArrayBuffer | bigint, options: object | undefined, callback: (err: Error | null, result: boolean) => void): void {
+export function checkPrime(candidate: Buffer | ArrayBuffer | bigint, options: object | ((err: Error | null, result: boolean) => void) | undefined, callback?: (err: Error | null, result: boolean) => void): void {
+    const cb = typeof options === 'function' ? options : callback
+    if (typeof cb !== 'function') {
+        const err = new TypeError(`The "callback" argument must be of type function. Received ${formatReceived(cb)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
     try {
         const result = checkPrimeSync(candidate)
-        setTimeout(() => callback(null, result), 0)
+        setTimeout(() => cb(null, result), 0)
     } catch (err) {
-        setTimeout(() => callback(err as Error, false), 0)
+        setTimeout(() => cb(err as Error, false), 0)
     }
 }

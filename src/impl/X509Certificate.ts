@@ -75,16 +75,8 @@ export class X509Certificate {
         return this.nativeX509.toPem()
     }
 
-    toJSON(): object {
-        return {
-            subject: this.subject,
-            issuer: this.issuer,
-            serialNumber: this.serialNumber,
-            validFrom: this.validFrom,
-            validTo: this.validTo,
-            fingerprint: this.fingerprint,
-            fingerprint256: this.fingerprint256,
-        }
+    toJSON(): string {
+        return this.toString()
     }
 
     // ==================== New Properties ====================

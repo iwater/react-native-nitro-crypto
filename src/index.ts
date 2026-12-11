@@ -271,18 +271,34 @@ export function createDecipheriv(algorithm: string, key: Buffer | ArrayBuffer, i
 }
 
 export function generateKeySync(type: 'hmac' | 'aes', options: { length: number }): KeyObject {
+    if (type !== 'hmac' && type !== 'aes') {
+        const err = new TypeError(`The argument 'type' must be one of: 'hmac', 'aes'. Received '${type}'`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_VALUE'
+        throw err
+    }
+    if (!options || typeof options !== 'object') {
+        const err = new TypeError('The "options" argument must be of type object') as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
     if (type === 'hmac') {
-        const length = options.length || 256 // default
+        const length = options.length ?? 256
+        if (typeof length !== 'number' || !Number.isInteger(length) || length < 8) {
+            const err = new RangeError(`The value of "options.length" is out of range. It must be >= 8. Received ${length}`) as RangeError & { code: string }
+            err.code = 'ERR_OUT_OF_RANGE'
+            throw err
+        }
         const key = randomBytes(length / 8)
         return createSecretKey(key)
     }
-    if (type === 'aes') {
-        const length = options.length
-        if (length !== 128 && length !== 192 && length !== 256) throw new Error('Invalid AES key length')
-        const key = randomBytes(length / 8)
-        return createSecretKey(key)
+    const length = options.length
+    if (length !== 128 && length !== 192 && length !== 256) {
+        const err = new TypeError(`The property 'options.length' must be one of: 128, 192, 256. Received ${length}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_VALUE'
+        throw err
     }
-    throw new Error(`generateKeySync not implemented for ${type}`)
+    const key = randomBytes(length / 8)
+    return createSecretKey(key)
 }
 
 // Re-export generateKeyPairSync
@@ -290,6 +306,16 @@ export { generateKeyPairSync }
 
 // Async wrappers (simplified, as mostly sync in native currently)
 export function generateKey(type: 'hmac' | 'aes', options: { length: number }, callback: (err: Error | null, key: KeyObject) => void): void {
+    if (typeof callback !== 'function') {
+        const err = new TypeError('The "callback" argument must be of type function') as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (type !== 'hmac' && type !== 'aes') {
+        const err = new TypeError(`The argument 'type' must be one of: 'hmac', 'aes'. Received '${type}'`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_VALUE'
+        throw err
+    }
     setTimeout(() => {
         try {
             const key = generateKeySync(type, options)
@@ -334,20 +360,26 @@ export function createVerify(algorithm: string): Verify & any {
 export function sign(algorithm: string | null | undefined, data: string | Buffer | ArrayBuffer, key: string | Buffer | ArrayBuffer | KeyObject): Buffer
 export function sign(algorithm: string | null | undefined, data: string | Buffer | ArrayBuffer, key: string | Buffer | ArrayBuffer | KeyObject, callback: (err: Error | null, signature: Buffer) => void): void
 export function sign(algorithm: string | null | undefined, data: string | Buffer | ArrayBuffer, key: string | Buffer | ArrayBuffer | KeyObject, callback?: (err: Error | null, signature: Buffer) => void): Buffer | void {
-    let algo = algorithm
-    if (!algo) {
-        // Inferred from key? Not really standard behavior but some might expect.
-        // Node expects algorithm.
+    if (algorithm !== null && algorithm !== undefined && typeof algorithm !== 'string') {
+        const err = new TypeError(`The "algorithm" argument must be of type string. Received ${typeof algorithm}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (typeof algorithm === 'string') {
+        const base = native.hashBase(algorithm.toLowerCase())
+        if (!native.listHashes().includes(base) && !['rsa-sha256', 'rsa-sha1', 'rsa-pss-sha256', 'rsa-pss', 'ecdsa-sha256', 'ecdsa', 'ec', 'ed25519', 'ed448'].includes(algorithm.toLowerCase())) {
+            const err = new TypeError(`Invalid digest: ${algorithm}`) as TypeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_DIGEST'
+            throw err
+        }
+    }
+    if (key === undefined || key === null) {
+        const err = new Error('No key provided to sign') as Error & { code: string }
+        err.code = 'ERR_CRYPTO_SIGN_KEY_REQUIRED'
+        throw err
     }
 
-    // Node.js crypto.sign(algorithm, data, key[, callback])
-    // or crypto.sign(null, data, key) (if key has algo info?) unfortunately legacy.
-    // If we assume algorithm is strictly required string:
-    if (typeof algo !== 'string') {
-        // Fallback or error
-    }
-
-    const signer = new Sign(algo as SignAlgorithm)
+    const signer = new Sign(algorithm as SignAlgorithm)
     signer.update(data as any)
     const sig = signer.sign(key as any) as Buffer
 
@@ -361,6 +393,16 @@ export function sign(algorithm: string | null | undefined, data: string | Buffer
 export function verify(algorithm: string | null | undefined, data: string | Buffer | ArrayBuffer, key: string | Buffer | ArrayBuffer | KeyObject, signature: Buffer | ArrayBuffer): boolean
 export function verify(algorithm: string | null | undefined, data: string | Buffer | ArrayBuffer, key: string | Buffer | ArrayBuffer | KeyObject, signature: Buffer | ArrayBuffer, callback: (err: Error | null, result: boolean) => void): void
 export function verify(algorithm: string | null | undefined, data: string | Buffer | ArrayBuffer, key: string | Buffer | ArrayBuffer | KeyObject, signature: Buffer | ArrayBuffer, callback?: (err: Error | null, result: boolean) => void): boolean | void {
+    if (algorithm !== null && algorithm !== undefined && typeof algorithm !== 'string') {
+        const err = new TypeError(`The "algorithm" argument must be of type string. Received ${typeof algorithm}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Buffer.isBuffer(signature) && !(signature instanceof ArrayBuffer) && !ArrayBuffer.isView(signature)) {
+        const err = new TypeError(`The "signature" argument must be an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${signature === null ? 'null' : typeof signature}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
     const verifier = new Verify(algorithm as SignAlgorithm)
     verifier.update(data as any)
     const res = verifier.verify(key as any, signature)
@@ -613,14 +655,34 @@ export const crypto = {
     getHashes: () => native.listHashes().slice().sort(),
     getCurves: () => native.listCurves().slice().sort(),
     hash: (algorithm: string, data: string | Buffer | ArrayBuffer | DataView, ...rest: any[]) => {
+        if (typeof algorithm !== 'string') {
+            const err = new TypeError(`The "algorithm" argument must be of type string. Received ${algorithm === null ? 'null' : typeof algorithm}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        if (typeof data !== 'string' && !Buffer.isBuffer(data) && !(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) {
+            const err = new TypeError(`The "data" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received ${data === null ? 'null' : typeof data}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const opts = rest[0];
         const outputEncoding = typeof opts === 'string' ? opts : (opts?.outputEncoding ?? 'hex');
+        if (outputEncoding !== 'buffer' && !Buffer.isEncoding(outputEncoding)) {
+            const err = new TypeError(`The argument 'outputEncoding' is invalid. Received '${outputEncoding}'`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_VALUE'
+            throw err
+        }
         const h = createHash(algorithm);
         h.update(data as any);
         if (outputEncoding === 'buffer') return h.digest();
         return h.digest(outputEncoding);
     },
     getCipherInfo: (nameOrNid: string | number, options?: any) => {
+        if (typeof nameOrNid !== 'string' && typeof nameOrNid !== 'number') {
+            const err = new TypeError(`The "nameOrNid" argument must be one of type string or number. Received ${nameOrNid === null ? 'null' : typeof nameOrNid}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         const key = String(nameOrNid).toLowerCase();
         if (key === 'aes-128-cbc' || nameOrNid === 419) {
             return { name: 'aes-128-cbc', nid: 419, blockSize: 16, ivLength: 16, keyLength: 16, mode: 'cbc' };
@@ -640,7 +702,7 @@ export const crypto = {
         if (key === 'aes-256-gcm' || key === 'id-aes256-gcm' || nameOrNid === 901) {
             return { name: 'id-aes256-gcm', nid: 901, blockSize: 1, ivLength: 12, keyLength: 32, mode: 'gcm' };
         }
-        return { name: String(nameOrNid), nid: 0, blockSize: 16, ivLength: 16, keyLength: 32, mode: 'cbc' };
+        return undefined;
     },
     hkdf: (digest: string, ikm: string | Buffer | ArrayBuffer | DataView, salt: string | Buffer | ArrayBuffer | DataView, info: string | Buffer | ArrayBuffer | DataView, keylen: number, callback: (err: Error | null, derivedKey: ArrayBuffer) => void) => {
         if (typeof callback !== 'function') {
