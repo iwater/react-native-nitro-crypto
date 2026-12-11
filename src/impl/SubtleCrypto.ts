@@ -11,8 +11,29 @@ import { ECDH } from './ECDH'
 import { randomBytes, pbkdf2Sync } from './random'
 import { constants } from './constants'
 
+const _subtleToken = Symbol('subtleToken')
+
+function assertSubtleThis(self: unknown): void {
+    if (!(self instanceof SubtleCrypto)) {
+        const err = new TypeError('Illegal invocation') as TypeError & { code: string }
+        err.code = 'ERR_INVALID_THIS'
+        throw err
+    }
+}
+
+export function createSubtleCrypto(): SubtleCrypto {
+    return new SubtleCrypto(_subtleToken as any)
+}
+
 export class SubtleCrypto {
+    constructor(token?: symbol) {
+        if (token !== _subtleToken) {
+            throw new TypeError('Illegal constructor')
+        }
+    }
+
     async digest(algorithm: string | { name: string; length?: number; customization?: BufferSource }, data: BufferSource): Promise<ArrayBuffer> {
+        assertSubtleThis(this)
         const algoName = (typeof algorithm === 'string' ? algorithm : algorithm.name).toUpperCase()
 
         let buf: ArrayBuffer
@@ -81,6 +102,7 @@ export class SubtleCrypto {
     }
 
     async generateKey(algorithm: any, extractable: boolean, keyUsages: string[]): Promise<CryptoKey | { publicKey: CryptoKey, privateKey: CryptoKey }> {
+        assertSubtleThis(this)
         const algoName = (typeof algorithm === 'string' ? algorithm : algorithm.name).toUpperCase()
 
         if (algoName === 'HMAC') {
@@ -195,6 +217,7 @@ export class SubtleCrypto {
     }
 
     async importKey(format: 'raw' | 'raw-public' | 'raw-seed' | 'pkcs8' | 'spki' | 'jwk', keyData: BufferSource | any, algorithm: any, extractable: boolean, keyUsages: string[]): Promise<CryptoKey> {
+        assertSubtleThis(this)
         const algName = (algorithm.name || algorithm).toUpperCase()
 
         if (format === 'jwk') {
@@ -338,6 +361,7 @@ export class SubtleCrypto {
     }
 
     async exportKey(format: 'raw' | 'raw-public' | 'raw-seed' | 'pkcs8' | 'spki' | 'jwk', key: CryptoKey): Promise<any> {
+        assertSubtleThis(this)
         if (!key.extractable) {
             throw new Error('Key is not extractable')
         }
@@ -472,6 +496,7 @@ export class SubtleCrypto {
     }
 
     async sign(algorithm: any, key: CryptoKey, data: BufferSource): Promise<ArrayBuffer> {
+        assertSubtleThis(this)
         const algoName = (typeof algorithm === 'string' ? algorithm : algorithm.name).toUpperCase()
 
         if (algoName === 'HMAC') {
@@ -521,6 +546,7 @@ export class SubtleCrypto {
     }
 
     async verify(algorithm: any, key: CryptoKey, signature: BufferSource, data: BufferSource): Promise<boolean> {
+        assertSubtleThis(this)
         const algoName = (typeof algorithm === 'string' ? algorithm : algorithm.name).toUpperCase()
 
         if (algoName === 'RSASSA-PKCS1-V1_5' || algoName === 'ECDSA') {
@@ -556,6 +582,7 @@ export class SubtleCrypto {
     }
 
     async encrypt(algorithm: any, key: CryptoKey, data: BufferSource): Promise<ArrayBuffer> {
+        assertSubtleThis(this)
         const algoName = (typeof algorithm === 'string' ? algorithm : algorithm.name).toUpperCase()
 
         if (algoName === 'AES-CBC') {
@@ -622,6 +649,7 @@ export class SubtleCrypto {
     }
 
     async decrypt(algorithm: any, key: CryptoKey, data: BufferSource): Promise<ArrayBuffer> {
+        assertSubtleThis(this)
         const algoName = (typeof algorithm === 'string' ? algorithm : algorithm.name).toUpperCase()
 
         if (algoName === 'RSA-OAEP') {
@@ -688,6 +716,7 @@ export class SubtleCrypto {
     }
 
     async deriveBits(algorithm: any, baseKey: CryptoKey, length: number): Promise<ArrayBuffer> {
+        assertSubtleThis(this)
         const algoName = (typeof algorithm === 'string' ? algorithm : algorithm.name).toUpperCase()
 
         if (algoName === 'PBKDF2') {
@@ -758,6 +787,7 @@ export class SubtleCrypto {
         extractable: boolean,
         keyUsages: string[]
     ): Promise<CryptoKey> {
+        assertSubtleThis(this)
         const derivedAlgoName = (derivedKeyAlgorithm.name || derivedKeyAlgorithm).toUpperCase()
         let length: number
 
@@ -774,6 +804,7 @@ export class SubtleCrypto {
     }
 
     async wrapKey(format: 'raw' | 'pkcs8' | 'spki' | 'jwk', key: CryptoKey, wrappingKey: CryptoKey, wrapAlgo: any): Promise<ArrayBuffer> {
+        assertSubtleThis(this)
         const algoName = (wrapAlgo.name || wrapAlgo).toUpperCase()
         const keyData = await this.exportKey(format, key)
 
@@ -797,6 +828,7 @@ export class SubtleCrypto {
         extractable: boolean,
         keyUsages: string[]
     ): Promise<CryptoKey> {
+        assertSubtleThis(this)
         const algName = (unwrapAlgo.name || unwrapAlgo).toUpperCase()
 
         if (algName === 'AES-KW') {

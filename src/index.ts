@@ -45,7 +45,8 @@ import {
     BufferSource
 } from './impl/CryptoKey'
 import {
-    SubtleCrypto
+    SubtleCrypto,
+    createSubtleCrypto
 } from './impl/SubtleCrypto'
 import {
     randomBytes,
@@ -113,6 +114,46 @@ export type PrivateKeyInput = string | Buffer | KeyObject | {
     passphrase?: string | Buffer;
 }
 
+const _cryptoToken = Symbol('cryptoToken')
+const _sharedSubtle = createSubtleCrypto()
+
+class Crypto {
+    constructor(token?: symbol) {
+        if (token !== _cryptoToken) {
+            throw new TypeError('Illegal constructor')
+        }
+    }
+
+    get subtle(): SubtleCrypto {
+        if (!(this instanceof Crypto)) {
+            const err = new TypeError('Illegal invocation') as TypeError & { code: string }
+            err.code = 'ERR_INVALID_THIS'
+            throw err
+        }
+        return _sharedSubtle
+    }
+
+    getRandomValues<T extends ArrayBufferView>(array: T): T {
+        if (!(this instanceof Crypto)) {
+            const err = new TypeError('Illegal invocation') as TypeError & { code: string }
+            err.code = 'ERR_INVALID_THIS'
+            throw err
+        }
+        return getRandomValues(array)
+    }
+
+    randomUUID(): string {
+        if (!(this instanceof Crypto)) {
+            const err = new TypeError('Illegal invocation') as TypeError & { code: string }
+            err.code = 'ERR_INVALID_THIS'
+            throw err
+        }
+        return randomUUID()
+    }
+}
+
+const _sharedWebCrypto = new Crypto(_cryptoToken)
+
 // Re-export classes
 export {
     Hash,
@@ -127,7 +168,8 @@ export {
     X509Certificate,
     KeyObject,
     CryptoKey,
-    SubtleCrypto
+    SubtleCrypto,
+    Crypto
 }
 
 // Re-export random functions
@@ -749,12 +791,11 @@ export const crypto = {
     aesKwUnwrap,
     aeadEncrypt,
     aeadDecrypt,
-    webcrypto: {
-        subtle: new SubtleCrypto(),
-        getRandomValues,
-        randomUUID
-    },
-    subtle: new SubtleCrypto(), // Alias for webcrypto.subtle
+    webcrypto: _sharedWebCrypto,
+    subtle: _sharedSubtle, // Alias for webcrypto.subtle
+    Crypto,
+    CryptoKey,
+    SubtleCrypto,
     fips: 0,
     setFips: (bool: boolean) => {
         if (bool) {
