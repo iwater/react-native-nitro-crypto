@@ -13,7 +13,7 @@ function encodeDHBuffer(buf: Buffer, encoding?: string): Buffer | string {
     return buf.toString(encoding as BufferEncoding)
 }
 
-export class DiffieHellman {
+export class DiffieHellmanImpl {
     private nativeDH: HybridDiffieHellman
 
     constructor(nativeDH: HybridDiffieHellman);
@@ -21,7 +21,9 @@ export class DiffieHellman {
     constructor(primeLength: number, generator: string | Buffer | ArrayBuffer | number);
     constructor(
         first: string | Buffer | ArrayBuffer | number | HybridDiffieHellman,
-        second?: string | Buffer | ArrayBuffer | number
+        second?: string | Buffer | ArrayBuffer | number,
+        _third?: any,
+        _fourth?: any
     ) {
         // Check if first arg is a native DH object (duck typing)
         if (first && typeof first === 'object' && 'generateKeys' in first) {
@@ -206,6 +208,15 @@ export class DiffieHellman {
         return 0
     }
 }
+
+Object.defineProperty(DiffieHellmanImpl, 'name', { value: 'DiffieHellman' })
+export type DiffieHellman = DiffieHellmanImpl
+export const DiffieHellman: typeof DiffieHellmanImpl = new Proxy(DiffieHellmanImpl, {
+    apply(target, _thisArg, args) {
+        return new (target as any)(...args)
+    },
+})
+DiffieHellman.prototype.constructor = DiffieHellman
 
 // ==================== DH Group Parameters (RFC 2409/3526) ====================
 // Generator is always 2 for these standard groups

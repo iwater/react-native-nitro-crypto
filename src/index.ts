@@ -258,7 +258,7 @@ export function createDiffieHellmanGroup(name: string): DiffieHellmanGroup {
     return new DiffieHellmanGroup(name)
 }
 
-export function getDiffieHellman(groupName: string): DiffieHellman {
+export function getDiffieHellman(groupName: string): DiffieHellmanGroup {
     return createDiffieHellmanGroup(groupName)
 }
 
@@ -448,6 +448,7 @@ export namespace generateKeyPair {
         })
     }
 }
+;(generateKeyPair as any)[Symbol.for('nodejs.util.promisify.custom')] = generateKeyPair.__promisify__
 
 export function createSign(algorithm: string): Sign & any {
     return new Sign(algorithm.toLowerCase() as SignAlgorithm)
@@ -614,6 +615,16 @@ export function privateDecrypt(key: PrivateKeyInput, buffer: Buffer | ArrayBuffe
 export function privateEncrypt(key: PrivateKeyInput, buffer: Buffer | ArrayBuffer | Uint8Array): Buffer {
     let keyObj: KeyObject
     let padding = constants.RSA_PKCS1_PADDING // private encrypt usually defaults to pkcs1 (signing)
+    if (key && typeof key === 'object' && !(key instanceof KeyObject) && !Buffer.isBuffer(key) && !(key instanceof ArrayBuffer) && !ArrayBuffer.isView(key)) {
+        if ((key as any).padding !== undefined) {
+            padding = (key as any).padding
+        }
+    }
+    if (padding !== constants.RSA_PKCS1_PADDING && padding !== constants.RSA_NO_PADDING) {
+        const err = new Error('error:1C8000A5:Provider routines::illegal or unsupported padding mode') as Error & { code: string }
+        err.code = 'ERR_OSSL_ILLEGAL_OR_UNSUPPORTED_PADDING_MODE'
+        throw err
+    }
 
     if (key instanceof KeyObject) {
         keyObj = key
@@ -629,6 +640,16 @@ export function privateEncrypt(key: PrivateKeyInput, buffer: Buffer | ArrayBuffe
 export function publicDecrypt(key: PublicKeyInput, buffer: Buffer | ArrayBuffer | Uint8Array): Buffer {
     let keyObj: KeyObject
     let padding = constants.RSA_PKCS1_PADDING
+    if (key && typeof key === 'object' && !(key instanceof KeyObject) && !Buffer.isBuffer(key) && !(key instanceof ArrayBuffer) && !ArrayBuffer.isView(key)) {
+        if ((key as any).padding !== undefined) {
+            padding = (key as any).padding
+        }
+    }
+    if (padding !== constants.RSA_PKCS1_PADDING && padding !== constants.RSA_NO_PADDING) {
+        const err = new Error('error:1C8000A5:Provider routines::illegal or unsupported padding mode') as Error & { code: string }
+        err.code = 'ERR_OSSL_ILLEGAL_OR_UNSUPPORTED_PADDING_MODE'
+        throw err
+    }
 
     if (key instanceof KeyObject) {
         keyObj = key
@@ -637,8 +658,14 @@ export function publicDecrypt(key: PublicKeyInput, buffer: Buffer | ArrayBuffer 
     }
 
     const buf = prepareBuffer(buffer)
-    const res = native.publicDecrypt(keyObj.hybridKey, buf, padding)
-    return Buffer.from(res)
+    try {
+        const res = native.publicDecrypt(keyObj.hybridKey, buf, padding)
+        return Buffer.from(res)
+    } catch {
+        const err = new Error('error:0200006A:rsa routines::block type is not 01') as Error & { code: string }
+        err.code = 'ERR_OSSL_RSA_BLOCK_TYPE_IS_NOT_01'
+        throw err
+    }
 }
 
 function assertBufferSource(val: any, name: string): void {
@@ -701,7 +728,9 @@ function hkdfSync(digest: string, ikm: string | Buffer | ArrayBuffer, salt: stri
     return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) as ArrayBuffer
 }
 
-export class DiffieHellmanGroup extends DiffieHellman {
+export class DiffieHellmanGroupImpl {
+    private _dh: DiffieHellman
+
     constructor(name: string) {
         if (typeof name !== 'string') {
             const err = new TypeError('Group name must be a string') as TypeError & { code: string }
@@ -714,9 +743,25 @@ export class DiffieHellmanGroup extends DiffieHellman {
             err.code = 'ERR_CRYPTO_UNKNOWN_DH_GROUP'
             throw err
         }
-        super(Buffer.from(group.prime, 'hex'), group.generator)
+        this._dh = new DiffieHellman(Buffer.from(group.prime, 'hex'), group.generator)
     }
+
+    generateKeys(encoding?: any): any { return this._dh.generateKeys(encoding) }
+    computeSecret(otherPublicKey: any, inputEncoding?: any, outputEncoding?: any): any { return this._dh.computeSecret(otherPublicKey, inputEncoding, outputEncoding) }
+    getPrime(encoding?: any): any { return this._dh.getPrime(encoding) }
+    getGenerator(encoding?: any): any { return this._dh.getGenerator(encoding) }
+    getPublicKey(encoding?: any): any { return this._dh.getPublicKey(encoding) }
+    getPrivateKey(encoding?: any): any { return this._dh.getPrivateKey(encoding) }
 }
+
+Object.defineProperty(DiffieHellmanGroupImpl, 'name', { value: 'DiffieHellmanGroup' })
+export type DiffieHellmanGroup = DiffieHellmanGroupImpl
+export const DiffieHellmanGroup: typeof DiffieHellmanGroupImpl = new Proxy(DiffieHellmanGroupImpl, {
+    apply(target, _thisArg, args) {
+        return new (target as any)(...args)
+    },
+})
+DiffieHellmanGroup.prototype.constructor = DiffieHellmanGroup
 
 export function aesKwWrap(kek: BinaryLike | Buffer | ArrayBuffer, key: BinaryLike | Buffer | ArrayBuffer): Buffer {
     const res = native.aesKwWrap(prepareBuffer(kek), prepareBuffer(key))

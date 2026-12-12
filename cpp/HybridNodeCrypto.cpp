@@ -1356,19 +1356,38 @@ bool HybridKeyObject::isDhKey() {
   return rn_crypto_key_object_is_dh(_key);
 }
 
+extern "C" {
+int32_t rn_crypto_key_object_get_rsa_modulus_bits(KeyObject *key);
+int32_t rn_crypto_key_object_get_rsa_public_exponent(KeyObject *key, uint8_t *out, size_t out_len);
+int32_t rn_crypto_key_object_get_ec_curve_name(KeyObject *key, uint8_t *out, size_t out_len);
+}
+
 double HybridKeyObject::getRsaModulusBits() {
-  // TODO: Implement when RSA key details API is available in Rust
-  return 0;
+  if (!_key) return 0;
+  int32_t bits = rn_crypto_key_object_get_rsa_modulus_bits(_key);
+  return bits > 0 ? static_cast<double>(bits) : 0;
 }
 
 std::shared_ptr<ArrayBuffer> HybridKeyObject::getRsaPublicExponent() {
-  // TODO: Implement when RSA key details API is available in Rust
-  return ArrayBuffer::allocate(0);
+  if (!_key) return ArrayBuffer::allocate(0);
+  int32_t len = rn_crypto_key_object_get_rsa_public_exponent(_key, nullptr, 0);
+  if (len <= 0) return ArrayBuffer::allocate(0);
+  std::vector<uint8_t> buf(static_cast<size_t>(len));
+  int32_t written = rn_crypto_key_object_get_rsa_public_exponent(_key, buf.data(), buf.size());
+  if (written <= 0) return ArrayBuffer::allocate(0);
+  return ArrayBuffer::copy(buf.data(), static_cast<size_t>(written));
 }
 
 std::string HybridKeyObject::getEcCurveName() {
-  // TODO: Implement when EC key details API is available in Rust
-  return "";
+  if (!_key) return "";
+  int32_t len = rn_crypto_key_object_get_ec_curve_name(_key, nullptr, 0);
+  if (len <= 0) return "";
+  std::string buf(static_cast<size_t>(len), '\0');
+  int32_t written = rn_crypto_key_object_get_ec_curve_name(
+      _key, reinterpret_cast<uint8_t *>(buf.data()), buf.size());
+  if (written <= 0) return "";
+  buf.resize(static_cast<size_t>(written));
+  return buf;
 }
 
 // ... existing code ...

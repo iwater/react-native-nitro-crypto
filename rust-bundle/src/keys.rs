@@ -1002,11 +1002,7 @@ pub extern "C" fn rn_crypto_key_object_get_ec_curve_name(
         KeyType::Public => {
             if let Ok(spki) = SubjectPublicKeyInfoRef::from_der(&key.data) {
                 if let Some(params) = spki.algorithm.parameters {
-                    if let Ok(oid) = ObjectIdentifier::from_der(params.value()) {
-                        Some(oid)
-                    } else {
-                        None
-                    }
+                    params.decode_as::<ObjectIdentifier>().ok()
                 } else {
                     None
                 }
@@ -1017,11 +1013,7 @@ pub extern "C" fn rn_crypto_key_object_get_ec_curve_name(
         KeyType::Private => {
             if let Ok(pki) = PrivateKeyInfo::from_der(&key.data) {
                 if let Some(params) = pki.algorithm.parameters {
-                    if let Ok(oid) = ObjectIdentifier::from_der(params.value()) {
-                        Some(oid)
-                    } else {
-                        None
-                    }
+                    params.decode_as::<ObjectIdentifier>().ok()
                 } else {
                     None
                 }

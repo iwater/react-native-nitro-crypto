@@ -19,9 +19,18 @@ export class X509Certificate {
         } else {
             ab = toArrayBuffer(buffer)
         }
-        const parsed = native.x509Parse(ab)
+        let parsed: HybridX509Certificate | null = null
+        try {
+            parsed = native.x509Parse(ab)
+        } catch {
+            const err = new Error('error:0480006C:PEM routines::no start line') as Error & { code: string }
+            err.code = 'ERR_OSSL_PEM_NO_START_LINE'
+            throw err
+        }
         if (!parsed) {
-            throw new Error('Failed to parse X509 certificate')
+            const err = new Error('error:0480006C:PEM routines::no start line') as Error & { code: string }
+            err.code = 'ERR_OSSL_PEM_NO_START_LINE'
+            throw err
         }
         this.nativeX509 = parsed
     }
@@ -77,6 +86,11 @@ export class X509Certificate {
 
     toJSON(): string {
         return this.toString()
+    }
+
+    [Symbol.for('nodejs.util.inspect.custom')](depth: number, options: any): any {
+        if (options.depth === null ? false : depth < 0) return this
+        return `X509Certificate {\n  subject: '${this.subject}',\n  issuer: '${this.issuer}',\n  serialNumber: '${this.serialNumber}'\n}`
     }
 
     // ==================== New Properties ====================
@@ -137,17 +151,38 @@ export class X509Certificate {
      * Returns a legacy object representation of the certificate.
      */
     toLegacyObject(): any {
+        if (!(this instanceof X509Certificate)) {
+            throw new TypeError("Cannot read properties of undefined (reading 'toLegacy')")
+        }
+        const pub = this.publicKey
+        const pubkey = pub.export({ format: 'der', type: 'spki' }) as Buffer
+        const details = pub.asymmetricKeyDetails as any
+        const extra: Record<string, any> = {}
+        if (details && typeof details.modulusLength === 'number') {
+            extra.bits = details.modulusLength
+            if (typeof details.publicExponent === 'bigint') {
+                extra.exponent = '0x' + details.publicExponent.toString(16)
+            }
+            try {
+                const jwk = pub.export({ format: 'jwk' }) as any
+                if (jwk && jwk.n) {
+                    extra.modulus = Buffer.from(jwk.n, 'base64url').toString('hex').toUpperCase()
+                }
+            } catch {}
+        }
         return {
             subject: parseCertString(this.subject),
             issuer: parseCertString(this.issuer),
             subjectaltname: this.subjectAltName,
             infoAccess: parseInfoAccess(this.infoAccess),
-            // modulus: this.publicKey.export({ format: 'jwk' }).n, // extract from JWK?
-            // exponent: '0x10001',
+            ca: this.ca,
+            ...extra,
+            pubkey,
             valid_from: this.validFrom,
             valid_to: this.validTo,
             fingerprint: this.fingerprint,
             fingerprint256: this.fingerprint256,
+            fingerprint512: this.fingerprint512,
             ext_key_usage: this.extKeyUsage,
             serialNumber: this.serialNumber,
             raw: this.raw

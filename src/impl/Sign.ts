@@ -7,7 +7,7 @@ import { KeyObject } from './KeyObject'
 
 export type SignAlgorithm = 'rsa-sha256' | 'sha256' | 'rsa-sha1' | 'sha1' | 'rsa-pss-sha256' | 'rsa-pss' | 'ecdsa-sha256' | 'ecdsa' | 'ec' | 'ed25519' | 'ed448'
 
-export class Sign extends Writable {
+export class SignImpl extends Writable {
     private nativeSign: HybridSign
 
     constructor(algorithm: SignAlgorithm, options?: WritableOptions) {
@@ -77,7 +77,7 @@ export class Sign extends Writable {
     }
 }
 
-export class Verify extends Writable {
+export class VerifyImpl extends Writable {
     private nativeVerify: HybridVerify
 
     constructor(algorithm: SignAlgorithm, options?: WritableOptions) {
@@ -145,3 +145,21 @@ export class Verify extends Writable {
         return this.nativeVerify.verify(keyAb, sigAb)
     }
 }
+
+Object.defineProperty(SignImpl, 'name', { value: 'Sign' })
+export type Sign = SignImpl
+export const Sign: typeof SignImpl = new Proxy(SignImpl, {
+    apply(target, _thisArg, args) {
+        return new (target as any)(...args)
+    },
+})
+Sign.prototype.constructor = Sign
+
+Object.defineProperty(VerifyImpl, 'name', { value: 'Verify' })
+export type Verify = VerifyImpl
+export const Verify: typeof VerifyImpl = new Proxy(VerifyImpl, {
+    apply(target, _thisArg, args) {
+        return new (target as any)(...args)
+    },
+})
+Verify.prototype.constructor = Verify

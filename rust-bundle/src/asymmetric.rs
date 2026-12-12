@@ -164,11 +164,11 @@ pub extern "C" fn rn_crypto_private_encrypt(
     if key.is_null() || data.is_null() { return -1; }
     let key_obj = unsafe { &*key };
     
-    // Parse Private Key to get d and n
+    // Parse Private Key to get n and d
     let (n, d, key_size) = if let Ok(priv_k) = RsaPrivateKey::from_pkcs8_der(&key_obj.data) {
-        (priv_k.d().clone(), priv_k.n().clone(), priv_k.size())
+        (priv_k.n().clone(), priv_k.d().clone(), priv_k.size())
     } else if let Ok(priv_k) = RsaPrivateKey::from_pkcs1_der(&key_obj.data) {
-        (priv_k.d().clone(), priv_k.n().clone(), priv_k.size())
+        (priv_k.n().clone(), priv_k.d().clone(), priv_k.size())
     } else {
         return -2;
     };

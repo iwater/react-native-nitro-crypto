@@ -4,7 +4,7 @@ import type { HybridECDH } from '../specs/NitroNodeCrypto.nitro'
 import { toArrayBuffer, formatReceived } from './utils'
 import { KeyObject } from './KeyObject'
 
-export class ECDH {
+export class ECDHImpl {
     private nativeECDH: HybridECDH
     /** 构造时传入的曲线名 —— 只用于**报错信息**（让「这条曲线不支持某操作」可指名）。 */
     private curveName: string
@@ -104,29 +104,12 @@ export class ECDH {
         return this
     }
 
-    sign(data: string | Buffer | ArrayBuffer, encoding?: BufferEncoding): Buffer | string {
-        const ab = toArrayBuffer(data)
-        const signatureAb = this.nativeECDH.sign(ab)
-        // ⚠️ 空签名有**两种**原因，必须分开报 —— 否则「忘了 generateKeys()」会被误读成
-        //    「这条曲线不支持签名」。实测：未生成密钥时 `getPrivateKey()` 长度为 0。
-        if (!signatureAb || signatureAb.byteLength === 0) {
-            if (this.nativeECDH.getPrivateKey().byteLength === 0) {
-                throw new Error(
-                    `ECDH.sign requires a private key — call generateKeys() or setPrivateKey() first`
-                )
-            }
-            // 有私钥却签不出来 = 这条曲线没有 ECDSA（目前 P-521 如此；X25519 / X448 本来就没有）。
-            // 原先是**静默返回空 Buffer** —— 调用方不查长度就会把空签名当签名传下去。
-            throw new Error(
-                `ECDH.sign is not available for curve '${this.curveName}' (this curve has no ECDSA)`
-            )
+    static convertKey(key: string | Buffer | KeyObject | ArrayBuffer, curve: string, inputEncoding?: BufferEncoding | 'compressed' | 'uncompressed', outputEncoding?: BufferEncoding, format?: 'compressed' | 'uncompressed' | 'hybrid'): Buffer | string {
+        if (format !== undefined && format !== 'compressed' && format !== 'uncompressed' && format !== 'hybrid') {
+            const err = new TypeError(`Invalid ECDH format: ${format}`) as TypeError & { code: string }
+            err.code = 'ERR_CRYPTO_ECDH_INVALID_FORMAT'
+            throw err
         }
-        const buf = Buffer.from(signatureAb)
-        return encoding ? buf.toString(encoding) : buf
-    }
-
-    static convertKey(key: string | Buffer | KeyObject | ArrayBuffer, curve: string, inputEncoding?: BufferEncoding | 'compressed' | 'uncompressed', outputEncoding?: BufferEncoding, format?: 'compressed' | 'uncompressed'): Buffer | string {
-        // key can be KeyObject or buffer
 
         let keyBuf: Buffer
         if (typeof key === 'string') {
@@ -147,3 +130,12 @@ export class ECDH {
         }
     }
 }
+
+Object.defineProperty(ECDHImpl, 'name', { value: 'ECDH' })
+export type ECDH = ECDHImpl
+export const ECDH: typeof ECDHImpl = new Proxy(ECDHImpl, {
+    apply(target, _thisArg, args) {
+        return new (target as any)(...args)
+    },
+})
+ECDH.prototype.constructor = ECDH

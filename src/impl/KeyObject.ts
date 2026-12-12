@@ -17,6 +17,11 @@ export class KeyObject {
     public hybridKey: HybridKeyObject
 
     constructor(hybridKey: HybridKeyObject) {
+        if (!hybridKey) {
+            const err = new TypeError("The argument 'type' is invalid. Received undefined") as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_VALUE'
+            throw err
+        }
         this.hybridKey = hybridKey
     }
 
@@ -179,7 +184,12 @@ export class KeyObject {
             // Get EC curve name from native
             const curveName = this.hybridKey.getEcCurveName?.()
             if (curveName) {
-                details.namedCurve = curveName
+                const map: Record<string, string> = {
+                    'P-256': 'prime256v1',
+                    'P-384': 'secp384r1',
+                    'P-521': 'secp521r1',
+                }
+                details.namedCurve = map[curveName] ?? curveName
             }
         } else if (keyType === 'dsa') {
             // DSA details not implemented yet
@@ -294,8 +304,9 @@ export function createPublicKey(key: string | Buffer | ArrayBuffer | KeyObject |
     }
 
     if (rawKey instanceof KeyObject) {
-        if (rawKey.type !== 'public') {
-            return new KeyObject((rawKey as any).hybridKey)
+        if (rawKey.type === 'private') {
+            const spkiDer = rawKey.export({ format: 'der', type: 'spki' }) as Buffer
+            return createPublicKey({ key: spkiDer, format: 'der', type: 'spki' })
         }
         return rawKey
     }
