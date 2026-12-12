@@ -3,6 +3,28 @@ import { KeyObject } from './KeyObject'
 
 export type BufferSource = ArrayBuffer | ArrayBufferView
 
+function normalizeKeyAlgorithm(algorithm: any, raw?: Buffer): any {
+    if (typeof algorithm === 'string') {
+        return { name: algorithm }
+    }
+    if (!algorithm || typeof algorithm !== 'object') {
+        return algorithm
+    }
+    const normalized: any = { ...algorithm }
+    if (typeof normalized.hash === 'string') {
+        normalized.hash = { name: normalized.hash.toUpperCase() }
+    } else if (normalized.hash && typeof normalized.hash === 'object' && typeof normalized.hash.name === 'string') {
+        normalized.hash = { ...normalized.hash, name: normalized.hash.name.toUpperCase() }
+    }
+    if (typeof normalized.name === 'string' && normalized.name.toUpperCase() === 'HMAC') {
+        normalized.name = 'HMAC'
+        if (normalized.length === undefined && raw) {
+            normalized.length = raw.byteLength * 8
+        }
+    }
+    return normalized
+}
+
 export class CryptoKey {
     type: 'secret' | 'private' | 'public'
     extractable: boolean
@@ -17,7 +39,7 @@ export class CryptoKey {
         }
         this.type = keyObject.type
         this.extractable = extractable
-        this.algorithm = algorithm
+        this.algorithm = normalizeKeyAlgorithm(algorithm, raw)
         this.usages = usages
         this._keyObject = keyObject
         this._raw = raw
