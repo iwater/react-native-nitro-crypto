@@ -29,7 +29,8 @@ import {
     Certificate
 } from './impl/Certificate'
 import {
-    X509Certificate
+    X509Certificate,
+    kSetIssuerCertificate
 } from './impl/X509Certificate'
 import {
     KeyObject,
@@ -176,6 +177,7 @@ export {
     ECDH,
     Certificate,
     X509Certificate,
+    kSetIssuerCertificate,
     KeyObject,
     CryptoKey,
     SubtleCrypto,

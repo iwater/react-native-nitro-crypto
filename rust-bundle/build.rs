@@ -537,6 +537,7 @@ size_t rn_crypto_x509_subject(const X509Context* ctx, uint8_t* out);
 size_t rn_crypto_x509_serial(const X509Context* ctx, uint8_t* out);
 size_t rn_crypto_x509_valid_from(const X509Context* ctx, uint8_t* out);
 size_t rn_crypto_x509_valid_to(const X509Context* ctx, uint8_t* out);
+size_t rn_crypto_x509_signature_algorithm_oid(const X509Context* ctx, uint8_t* out);
 size_t rn_crypto_x509_raw(const X509Context* ctx, uint8_t* out);
 size_t rn_crypto_x509_to_pem(const X509Context* ctx, uint8_t* out);
 // New X509 functions for verification and properties

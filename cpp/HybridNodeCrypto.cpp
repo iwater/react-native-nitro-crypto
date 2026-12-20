@@ -857,6 +857,18 @@ std::string HybridX509Certificate::getValidTo() {
   return std::string(buffer.begin(), buffer.end());
 }
 
+std::string HybridX509Certificate::getSignatureAlgorithmOid() {
+  if (!_ctx)
+    return "";
+  size_t len = rn_crypto_x509_signature_algorithm_oid(_ctx, nullptr);
+  if (len == 0)
+    return "";
+  std::vector<char> buffer(len);
+  rn_crypto_x509_signature_algorithm_oid(
+      _ctx, reinterpret_cast<uint8_t *>(buffer.data()));
+  return std::string(buffer.begin(), buffer.end());
+}
+
 std::shared_ptr<ArrayBuffer> HybridX509Certificate::getRaw() {
   if (!_ctx)
     return ArrayBuffer::allocate(0);

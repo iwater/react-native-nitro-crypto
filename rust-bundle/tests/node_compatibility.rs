@@ -56,6 +56,7 @@ use rn_node_crypto::x509::{
     rn_crypto_x509_serial,
     rn_crypto_x509_valid_from,
     rn_crypto_x509_valid_to,
+    rn_crypto_x509_signature_algorithm_oid,
     rn_crypto_x509_free,
 };
 
@@ -679,6 +680,9 @@ fn test_x509(vectors: &[X509Vector]) {
         assert!(!valid_from.is_empty());
         let valid_to = get_str(ctx, rn_crypto_x509_valid_to);
         assert!(!valid_to.is_empty());
+        let sig_oid = get_str(ctx, rn_crypto_x509_signature_algorithm_oid);
+        assert!(!sig_oid.is_empty(), "Signature algorithm OID should not be empty");
+        assert!(sig_oid.contains('.'), "Signature algorithm OID should be dotted decimal: {}", sig_oid);
 
         rn_crypto_x509_free(ctx);
     }

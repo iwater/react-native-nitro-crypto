@@ -511,6 +511,7 @@ export interface HybridX509Certificate extends HybridObject<{ ios: 'c++', androi
     getSerialNumber(): string
     getValidFrom(): string
     getValidTo(): string
+    getSignatureAlgorithmOid(): string
     getRaw(): ArrayBuffer
     toPem(): string
     // New properties

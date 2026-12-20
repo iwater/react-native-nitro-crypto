@@ -459,6 +459,7 @@ public:
   std::string getSerialNumber() override;
   std::string getValidFrom() override;
   std::string getValidTo() override;
+  std::string getSignatureAlgorithmOid() override;
   std::shared_ptr<ArrayBuffer> getRaw() override;
   std::string toPem() override;
 

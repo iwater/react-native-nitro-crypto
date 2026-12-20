@@ -73,19 +73,45 @@ impl X509Context {
             .join("")
     }
 
+    /// Format a DER UTC timestamp like Node.js / OpenSSL `X509Certificate.validFrom`:
+    /// `"Mon DD HH:MM:SS YYYY GMT"` (day is space-padded to width 2).
+    fn format_node_time(dt: x509_cert::der::DateTime) -> String {
+        const MONTHS: [&str; 12] = [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        ];
+        let month = MONTHS
+            .get((dt.month().saturating_sub(1)) as usize)
+            .copied()
+            .unwrap_or("Jan");
+        format!(
+            "{} {:>2} {:02}:{:02}:{:02} {} GMT",
+            month,
+            dt.day(),
+            dt.hour(),
+            dt.minutes(),
+            dt.seconds(),
+            dt.year()
+        )
+    }
+
     pub fn valid_from(&self) -> String {
-        // Node.js format: "Mon, 01 Jan 2024 00:00:00 GMT"
+        // Node.js format: "Mon DD HH:MM:SS YYYY GMT"
         match &self.cert.tbs_certificate.validity.not_before {
-            x509_cert::time::Time::UtcTime(t) => t.to_date_time().to_string(),
-            x509_cert::time::Time::GeneralTime(t) => t.to_date_time().to_string(),
+            x509_cert::time::Time::UtcTime(t) => Self::format_node_time(t.to_date_time()),
+            x509_cert::time::Time::GeneralTime(t) => Self::format_node_time(t.to_date_time()),
         }
     }
 
     pub fn valid_to(&self) -> String {
         match &self.cert.tbs_certificate.validity.not_after {
-            x509_cert::time::Time::UtcTime(t) => t.to_date_time().to_string(),
-            x509_cert::time::Time::GeneralTime(t) => t.to_date_time().to_string(),
+            x509_cert::time::Time::UtcTime(t) => Self::format_node_time(t.to_date_time()),
+            x509_cert::time::Time::GeneralTime(t) => Self::format_node_time(t.to_date_time()),
         }
+    }
+
+    pub fn signature_algorithm_oid(&self) -> String {
+        self.cert.signature_algorithm.oid.to_string()
     }
 
     pub fn raw(&self) -> &[u8] {
@@ -621,6 +647,25 @@ pub extern "C" fn rn_crypto_x509_valid_to(
 }
 
 #[no_mangle]
+pub extern "C" fn rn_crypto_x509_signature_algorithm_oid(
+    ctx: *const X509Context,
+    out: *mut u8
+) -> usize {
+    if ctx.is_null() { return 0; }
+
+    let oid = unsafe { (*ctx).signature_algorithm_oid() };
+    let bytes = oid.as_bytes();
+
+    if !out.is_null() {
+        unsafe {
+            let out_slice = slice::from_raw_parts_mut(out, bytes.len());
+            out_slice.copy_from_slice(bytes);
+        }
+    }
+    bytes.len()
+}
+
+#[no_mangle]
 pub extern "C" fn rn_crypto_x509_raw(
     ctx: *const X509Context,
     out: *mut u8
@@ -914,6 +959,27 @@ pub extern "C" fn rn_crypto_x509_check_private_key(
 pub extern "C" fn rn_crypto_x509_free(ctx: *mut X509Context) {
     if !ctx.is_null() {
         unsafe { drop(Box::from_raw(ctx)); }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use x509_cert::der::DateTime;
+
+    #[test]
+    fn formats_node_compatible_validity_dates() {
+        let dt = DateTime::new(2024, 6, 15, 12, 30, 0).unwrap();
+        assert_eq!(
+            X509Context::format_node_time(dt),
+            "Jun 15 12:30:00 2024 GMT"
+        );
+
+        let dt_single_digit = DateTime::new(2024, 1, 1, 0, 0, 0).unwrap();
+        assert_eq!(
+            X509Context::format_node_time(dt_single_digit),
+            "Jan  1 00:00:00 2024 GMT"
+        );
     }
 }
 
