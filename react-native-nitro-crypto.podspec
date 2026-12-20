@@ -27,6 +27,11 @@ Pod::Spec.new do |s|
   # 动态库已自包含所有依赖，无需显式链接 C++ 运行时
   
   s.prepare_command = <<-CMD
+    # Remove macOS AppleDouble (._*) resource fork files that break codesign if extracted from a tarball.
+    if [ -d "ios/Frameworks/RNCrypto.xcframework" ]; then
+      find "ios/Frameworks/RNCrypto.xcframework" -name "._*" -delete
+    fi
+
     # npm pack automatically strips symlinks, which CocoaPods strictly requires for macOS frameworks.
     # Recreate symlinks for Mac Catalyst to prevent mixed linkage errors.
     MACABI_FRAMEWORK="ios/Frameworks/RNCrypto.xcframework/ios-arm64_x86_64-maccatalyst/RNCrypto.framework"
