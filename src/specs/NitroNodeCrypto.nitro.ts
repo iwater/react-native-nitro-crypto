@@ -418,6 +418,17 @@ export interface NitroNodeCrypto extends HybridObject<{ ios: 'c++', android: 'c+
      */
     mlkemSsLen(level: number): number
 
+    // ==================== Generic KEM (ML-KEM, DHKEM, RSASVE) ====================
+    /**
+     * Encapsulate a shared secret using a KeyObject (ML-KEM, X25519, X448, EC P-256/P-384/P-521, RSA).
+     */
+    kemEncapsulate(key: HybridKeyObject): MLKEMOneshotResult
+
+    /**
+     * Decapsulate a shared secret using a private KeyObject and ciphertext.
+     */
+    kemDecapsulate(key: HybridKeyObject, ciphertext: ArrayBuffer): ArrayBuffer
+
     // ==================== AEAD (AES-GCM, ChaCha20-Poly1305) ====================
     /**
      * AEAD encrypt: returns ciphertext with appended auth tag.

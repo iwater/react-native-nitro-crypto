@@ -102,6 +102,10 @@ export type {
     Argon2Parameters,
     LegacyArgon2Options
 }
+export interface EncapsulateResult {
+    sharedKey: Buffer;
+    ciphertext: Buffer;
+}
 export interface CryptoKeyPair {
     publicKey: CryptoKey;
     privateKey: CryptoKey;
@@ -789,6 +793,128 @@ export function aeadDecrypt(algorithm: string, key: BinaryLike | Buffer | ArrayB
     return Buffer.from(res)
 }
 
+function resolveEncapsulateKey(key: PublicKeyInput | PrivateKeyInput): KeyObject {
+    if (key instanceof KeyObject) {
+        return key
+    }
+    try {
+        return createPublicKey(key as any)
+    } catch {
+        return createPrivateKey(key as any)
+    }
+}
+
+function resolveDecapsulateKey(key: PrivateKeyInput): KeyObject {
+    if (key instanceof KeyObject) {
+        if (key.type !== 'private') {
+            const err = new TypeError(`Invalid key object type ${key.type}, expected private.`) as TypeError & { code: string }
+            err.code = 'ERR_CRYPTO_INVALID_KEY_OBJECT_TYPE'
+            throw err
+        }
+        return key
+    }
+    return createPrivateKey(key as any)
+}
+
+/**
+ * Key Encapsulation Mechanism (KEM) encapsulation (Node.js 24.7+).
+ * Supports ML-KEM-512/768/1024, X25519, X448, EC (P-256/P-384/P-521), and RSA.
+ */
+export function encapsulate(key: PublicKeyInput | PrivateKeyInput): EncapsulateResult
+export function encapsulate(key: PublicKeyInput | PrivateKeyInput, callback: (err: Error | null, result: EncapsulateResult) => void): void
+export function encapsulate(
+    key: PublicKeyInput | PrivateKeyInput,
+    callback?: (err: Error | null, result: EncapsulateResult) => void
+): EncapsulateResult | void {
+    if (callback !== undefined && typeof callback !== 'function') {
+        const err = new TypeError(`The "callback" argument must be of type function. Received ${formatReceived(callback)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+
+    const keyObj = resolveEncapsulateKey(key)
+
+    const run = (): EncapsulateResult => {
+        try {
+            const res = native.kemEncapsulate(keyObj.hybridKey)
+            return {
+                sharedKey: Buffer.from(res.sharedSecret),
+                ciphertext: Buffer.from(res.ciphertext),
+            }
+        } catch {
+            const err = new Error('Failed to perform encapsulation') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_OPERATION_FAILED'
+            throw err
+        }
+    }
+
+    if (callback) {
+        setTimeout(() => {
+            try {
+                callback(null, run())
+            } catch (err: any) {
+                callback(err, null as any)
+            }
+        }, 0)
+        return
+    }
+    return run()
+}
+
+/**
+ * Key Encapsulation Mechanism (KEM) decapsulation (Node.js 24.7+).
+ * Supports ML-KEM-512/768/1024, X25519, X448, EC (P-256/P-384/P-521), and RSA.
+ */
+export function decapsulate(key: PrivateKeyInput, ciphertext: BinaryLike | Buffer | ArrayBuffer | ArrayBufferView): Buffer
+export function decapsulate(key: PrivateKeyInput, ciphertext: BinaryLike | Buffer | ArrayBuffer | ArrayBufferView, callback: (err: Error | null, sharedKey: Buffer) => void): void
+export function decapsulate(
+    key: PrivateKeyInput,
+    ciphertext: BinaryLike | Buffer | ArrayBuffer | ArrayBufferView,
+    callback?: (err: Error | null, sharedKey: Buffer) => void
+): Buffer | void {
+    if (callback !== undefined && typeof callback !== 'function') {
+        const err = new TypeError(`The "callback" argument must be of type function. Received ${formatReceived(callback)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (
+        typeof ciphertext !== 'string' &&
+        !Buffer.isBuffer(ciphertext) &&
+        !(ciphertext instanceof ArrayBuffer) &&
+        !ArrayBuffer.isView(ciphertext)
+    ) {
+        const err = new TypeError(`The "ciphertext" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(ciphertext)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+
+    const keyObj = resolveDecapsulateKey(key)
+    const ctAb = prepareBuffer(ciphertext as any)
+
+    const run = (): Buffer => {
+        try {
+            const res = native.kemDecapsulate(keyObj.hybridKey, ctAb)
+            return Buffer.from(res)
+        } catch {
+            const err = new Error('Failed to perform decapsulation') as Error & { code: string }
+            err.code = 'ERR_CRYPTO_OPERATION_FAILED'
+            throw err
+        }
+    }
+
+    if (callback) {
+        setTimeout(() => {
+            try {
+                callback(null, run())
+            } catch (err: any) {
+                callback(err, null as any)
+            }
+        }, 0)
+        return
+    }
+    return run()
+}
+
 // Main crypto object
 export const crypto = {
     randomBytes,
@@ -831,6 +957,8 @@ export const crypto = {
     privateDecrypt,
     privateEncrypt,
     publicDecrypt,
+    encapsulate,
+    decapsulate,
     timingSafeEqual,
     pseudoRandomBytes: randomBytes,
     hkdfSync,

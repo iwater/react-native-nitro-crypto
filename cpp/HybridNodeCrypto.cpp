@@ -1891,4 +1891,67 @@ double HybridNodeCrypto::mlkemSsLen(double level) {
       rn_crypto_mlkem_ss_len(static_cast<int32_t>(level)));
 }
 
+// ==================== Generic KEM (ML-KEM, DHKEM, RSASVE) ====================
+
+MLKEMOneshotResult HybridNodeCrypto::kemEncapsulate(
+    const std::shared_ptr<HybridHybridKeyObjectSpec> &key) {
+  if (!key)
+    throw std::runtime_error("kemEncapsulate: invalid key");
+
+  auto keyNative = std::dynamic_pointer_cast<HybridKeyObject>(key);
+  if (!keyNative || !keyNative->getNativeKey()) {
+    throw std::runtime_error("kemEncapsulate: invalid key object");
+  }
+
+  std::vector<uint8_t> ct(2048);
+  std::vector<uint8_t> ss(1024);
+  size_t ct_len = ct.size();
+  size_t ss_len = ss.size();
+
+  int32_t res = rn_crypto_kem_encapsulate(keyNative->getNativeKey(), ct.data(),
+                                          &ct_len, ss.data(), &ss_len);
+  if (res == -3) {
+    ct.resize(ct_len);
+    ss.resize(ss_len);
+    res = rn_crypto_kem_encapsulate(keyNative->getNativeKey(), ct.data(),
+                                    &ct_len, ss.data(), &ss_len);
+  }
+  if (res != 0) {
+    throw std::runtime_error("Failed to perform encapsulation");
+  }
+
+  return MLKEMOneshotResult{ArrayBuffer::copy(ct.data(), ct_len),
+                            ArrayBuffer::copy(ss.data(), ss_len)};
+}
+
+std::shared_ptr<ArrayBuffer> HybridNodeCrypto::kemDecapsulate(
+    const std::shared_ptr<HybridHybridKeyObjectSpec> &key,
+    const std::shared_ptr<ArrayBuffer> &ciphertext) {
+  if (!key || !ciphertext)
+    throw std::runtime_error("kemDecapsulate: invalid input");
+
+  auto keyNative = std::dynamic_pointer_cast<HybridKeyObject>(key);
+  if (!keyNative || !keyNative->getNativeKey()) {
+    throw std::runtime_error("kemDecapsulate: invalid key object");
+  }
+
+  std::vector<uint8_t> ss(1024);
+  size_t ss_len = ss.size();
+
+  int32_t res = rn_crypto_kem_decapsulate(
+      keyNative->getNativeKey(), ciphertext->data(), ciphertext->size(),
+      ss.data(), &ss_len);
+  if (res == -3) {
+    ss.resize(ss_len);
+    res = rn_crypto_kem_decapsulate(
+        keyNative->getNativeKey(), ciphertext->data(), ciphertext->size(),
+        ss.data(), &ss_len);
+  }
+  if (res != 0) {
+    throw std::runtime_error("Failed to perform decapsulation");
+  }
+
+  return ArrayBuffer::copy(ss.data(), ss_len);
+}
+
 } // namespace margelo::nitro::node_crypto

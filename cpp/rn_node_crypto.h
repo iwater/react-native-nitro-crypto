@@ -805,6 +805,10 @@ size_t rn_crypto_mlkem_dk_len(int32_t level);
 size_t rn_crypto_mlkem_ct_len(int32_t level);
 size_t rn_crypto_mlkem_ss_len(int32_t level);
 
+// ==================== Generic KEM (ML-KEM, DHKEM, RSASVE) ====================
+int32_t rn_crypto_kem_encapsulate(KeyObject* key, uint8_t* out_ct, size_t* out_ct_len, uint8_t* out_ss, size_t* out_ss_len);
+int32_t rn_crypto_kem_decapsulate(KeyObject* key, const uint8_t* ct, size_t ct_len, uint8_t* out_ss, size_t* out_ss_len);
+
 // ==================== Capability enumeration ====================
 //
 // 支持的哈希 / cipher / 曲线 —— 由宿主 crypto.getHashes() / getCiphers() / getCurves()

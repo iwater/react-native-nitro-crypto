@@ -20,6 +20,7 @@ pub mod keygen;
 pub mod asymmetric;
 pub mod scrypt;
 pub mod pqc;
+pub mod kem;
 pub mod aead;
 pub mod aes_kw;
 pub mod argon2;

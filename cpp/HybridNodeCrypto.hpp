@@ -392,6 +392,13 @@ public:
   double mlkemDkLen(double level) override;
   double mlkemCtLen(double level) override;
   double mlkemSsLen(double level) override;
+
+  // Generic KEM (ML-KEM, DHKEM, RSASVE)
+  MLKEMOneshotResult
+  kemEncapsulate(const std::shared_ptr<HybridHybridKeyObjectSpec> &key) override;
+  std::shared_ptr<ArrayBuffer>
+  kemDecapsulate(const std::shared_ptr<HybridHybridKeyObjectSpec> &key,
+                 const std::shared_ptr<ArrayBuffer> &ciphertext) override;
 };
 
 // ==================== HybridKeyObject ====================
