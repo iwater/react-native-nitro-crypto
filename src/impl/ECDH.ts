@@ -15,7 +15,9 @@ export class ECDHImpl {
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
-        if (!native.listCurves().includes(curveName)) {
+        const normalizedCurve = curveName.toLowerCase()
+        const isMontgomeryCurve = normalizedCurve === 'x25519' || normalizedCurve === 'curve25519' || normalizedCurve === 'x448' || normalizedCurve === 'curve448'
+        if (!isMontgomeryCurve && !native.listCurves().includes(curveName)) {
             const err = new TypeError('Invalid EC curve name') as TypeError & { code: string }
             err.code = 'ERR_CRYPTO_INVALID_CURVE'
             throw err

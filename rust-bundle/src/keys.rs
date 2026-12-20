@@ -311,21 +311,6 @@ impl KeyObject {
             // For Ed/X, that structure is `OCTET STRING`.
             // So we take raw bytes, wrap in DER Octet String, and use that as `private_key`.
             
-            let mut octet_string_der = Vec::new();
-            // Tag (0x04) + Length + Bytes
-            // Minimal DER encoder for OctetString
-            octet_string_der.push(0x04); 
-            if data.len() < 128 {
-                octet_string_der.push(data.len() as u8);
-            } else {
-                // Simplified, assuming keys < 256 bytes usually (Ed25519 is 32)
-                octet_string_der.push(0x81);
-                octet_string_der.push(data.len() as u8);
-            }
-            octet_string_der.extend_from_slice(data); // Actually this is wrong manual DER.
-            // Use `der` crate.
-            // let der_key = data.to_asn1_octet_string(); // if supported
-            
             // Using `der::asn1::OctetString`
             let os = der::asn1::OctetString::new(data).map_err(|_| "Invalid key data")?;
             let der_key = os.to_der().map_err(|_| "Failed to encode OctetString")?;
@@ -542,26 +527,13 @@ pub extern "C" fn rn_crypto_key_object_export(key: *mut KeyObject, format: i32, 
     if key.is_null() { return -1; }
     let key = unsafe { &*key };
     
-    let fmt = match format {
-        0 => KeyFormat::Spki, // or PKCS8 depending on key type, but "Default native"
-        1 => KeyFormat::Raw,
+    let target_fmt = match format {
+        0 => KeyFormat::Spki,
+        1 => KeyFormat::Pkcs8,
         2 => KeyFormat::Pkcs1,
         3 => KeyFormat::Sec1,
+        4 => KeyFormat::Raw,
         _ => return -1,
-    };
-    
-    // For Spki/Pkcs8 requests, if we already have it, just return data.
-    // Logic inside export() handles details.
-    
-    // Special case for Default (0) - just return internal data? 
-    // No, `export` method handles Spki vs Pkcs8 distinction.
-    // If user asks for 0 (default), we assume they want the standard import/export format for that key type.
-    // But `format` arg is explicit.
-    // Let's map 0 to Spki if Public, Pkcs8 if Private.
-    let target_fmt = if format == 0 {
-         if key.key_type == KeyType::Public { KeyFormat::Spki } else { KeyFormat::Pkcs8 }
-    } else {
-         fmt
     };
 
     match key.export(target_fmt) {

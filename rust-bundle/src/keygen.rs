@@ -256,24 +256,17 @@ pub extern "C" fn rn_crypto_keygen_x25519(
     let secret = StaticSecret::random_from_rng(OsRng);
     let public = X25519PublicKey::from(&secret);
 
-    // X25519 doesn't have standard PKCS#8 in this crate, store raw 32 bytes
-    let priv_bytes = secret.as_bytes().to_vec();
-    let pub_bytes = public.as_bytes().to_vec();
+    let priv_bytes = secret.as_bytes();
+    let pub_bytes = public.as_bytes();
 
-    let key_obj_priv = Box::new(KeyObject {
-        key_type: KeyType::Private,
-        asymmetric_key_type: AsymmetricKeyType::X25519,
-        data: priv_bytes,
-        dh_prime: None,
-        dh_generator: None,
-    });
-    let key_obj_pub = Box::new(KeyObject {
-        key_type: KeyType::Public,
-        asymmetric_key_type: AsymmetricKeyType::X25519,
-        data: pub_bytes,
-        dh_prime: None,
-        dh_generator: None,
-    });
+    let key_obj_priv = match KeyObject::new_from_raw(priv_bytes, AsymmetricKeyType::X25519, false) {
+        Ok(k) => Box::new(k),
+        Err(_) => return -2,
+    };
+    let key_obj_pub = match KeyObject::new_from_raw(pub_bytes, AsymmetricKeyType::X25519, true) {
+        Ok(k) => Box::new(k),
+        Err(_) => return -2,
+    };
 
     unsafe {
         *out_priv = Box::into_raw(key_obj_priv);
@@ -353,24 +346,17 @@ pub extern "C" fn rn_crypto_keygen_x448(
     let secret = X448Secret::from(secret_bytes);
     let public = X448PublicKey::from(&secret);
 
-    // X448 doesn't have standard PKCS#8 in this crate, store raw 56 bytes
-    let priv_bytes = secret.as_bytes().to_vec();
-    let pub_bytes = public.as_bytes().to_vec();
+    let priv_bytes = secret.as_bytes();
+    let pub_bytes = public.as_bytes();
 
-    let key_obj_priv = Box::new(KeyObject {
-        key_type: KeyType::Private,
-        asymmetric_key_type: AsymmetricKeyType::X448,
-        data: priv_bytes,
-        dh_prime: None,
-        dh_generator: None,
-    });
-    let key_obj_pub = Box::new(KeyObject {
-        key_type: KeyType::Public,
-        asymmetric_key_type: AsymmetricKeyType::X448,
-        data: pub_bytes,
-        dh_prime: None,
-        dh_generator: None,
-    });
+    let key_obj_priv = match KeyObject::new_from_raw(priv_bytes, AsymmetricKeyType::X448, false) {
+        Ok(k) => Box::new(k),
+        Err(_) => return -2,
+    };
+    let key_obj_pub = match KeyObject::new_from_raw(pub_bytes, AsymmetricKeyType::X448, true) {
+        Ok(k) => Box::new(k),
+        Err(_) => return -2,
+    };
 
     unsafe {
         *out_priv = Box::into_raw(key_obj_priv);
@@ -599,24 +585,55 @@ mod tests {
 
     #[test]
     fn test_keygen_x25519() {
-        let mut pub_ptr: *mut KeyObject = ptr::null_mut();
-        let mut priv_ptr: *mut KeyObject = ptr::null_mut();
+        let mut pub_a: *mut KeyObject = ptr::null_mut();
+        let mut priv_a: *mut KeyObject = ptr::null_mut();
+        let mut pub_b: *mut KeyObject = ptr::null_mut();
+        let mut priv_b: *mut KeyObject = ptr::null_mut();
         
-        let result = rn_crypto_keygen_x25519(&mut pub_ptr, &mut priv_ptr);
+        assert_eq!(rn_crypto_keygen_x25519(&mut pub_a, &mut priv_a), 0, "X25519 key generation A should succeed");
+        assert_eq!(rn_crypto_keygen_x25519(&mut pub_b, &mut priv_b), 0, "X25519 key generation B should succeed");
         
-        assert_eq!(result, 0, "X25519 key generation should succeed");
+        let pub_key_a = unsafe { &*pub_a };
+        let priv_key_a = unsafe { &*priv_a };
         
-        let pub_key = unsafe { &*pub_ptr };
-        let priv_key = unsafe { &*priv_ptr };
-        
-        // X25519 raw keys are 32 bytes
-        assert_eq!(pub_key.data.len(), 32, "X25519 public key should be 32 bytes");
-        assert_eq!(priv_key.data.len(), 32, "X25519 private key should be 32 bytes");
-        assert_eq!(pub_key.asymmetric_key_type, AsymmetricKeyType::X25519);
+        // X25519 keys are stored as standard SPKI (44B) / PKCS#8 (48B) DER
+        assert_eq!(pub_key_a.data.len(), 44, "X25519 public key SPKI DER should be 44 bytes");
+        assert_eq!(priv_key_a.data.len(), 48, "X25519 private key PKCS#8 DER should be 48 bytes");
+        assert_eq!(pub_key_a.asymmetric_key_type, AsymmetricKeyType::X25519);
+
+        // Export formats via rn_crypto_key_object_export: Spki=0, Pkcs8=1, Raw=4
+        assert_eq!(crate::keys::rn_crypto_key_object_export(pub_a, 0, ptr::null_mut()), 44);
+        assert_eq!(crate::keys::rn_crypto_key_object_export(pub_a, 4, ptr::null_mut()), 32);
+        assert_eq!(crate::keys::rn_crypto_key_object_export(priv_a, 1, ptr::null_mut()), 48);
+        assert_eq!(crate::keys::rn_crypto_key_object_export(priv_a, 4, ptr::null_mut()), 32);
+
+        // Private key exporting SPKI (0) must succeed and match generated public key SPKI
+        let mut derived_spki = [0u8; 44];
+        assert_eq!(crate::keys::rn_crypto_key_object_export(priv_a, 0, derived_spki.as_mut_ptr()), 44);
+        assert_eq!(&derived_spki[..], pub_key_a.data.as_slice());
+
+        // DH roundtrip: DH(A.priv, B.pub) == DH(B.priv, A.pub)
+        let mut secret_ab = [0u8; 32];
+        let mut secret_ba = [0u8; 32];
+        assert_eq!(crate::keys::rn_crypto_dh_compute_secret_from_keys(priv_a, pub_b, secret_ab.as_mut_ptr()), 32);
+        assert_eq!(crate::keys::rn_crypto_dh_compute_secret_from_keys(priv_b, pub_a, secret_ba.as_mut_ptr()), 32);
+        assert_eq!(secret_ab, secret_ba);
+
+        // Roundtrip through SPKI export -> new_public -> DH
+        let mut pub_b_spki = [0u8; 44];
+        assert_eq!(crate::keys::rn_crypto_key_object_export(pub_b, 0, pub_b_spki.as_mut_ptr()), 44);
+        let pub_b_reloaded = crate::keys::rn_crypto_key_object_new_public(pub_b_spki.as_ptr(), pub_b_spki.len());
+        assert!(!pub_b_reloaded.is_null());
+        let mut secret_ab_reloaded = [0u8; 32];
+        assert_eq!(crate::keys::rn_crypto_dh_compute_secret_from_keys(priv_a, pub_b_reloaded, secret_ab_reloaded.as_mut_ptr()), 32);
+        assert_eq!(secret_ab, secret_ab_reloaded);
         
         unsafe {
-            let _ = Box::from_raw(pub_ptr);
-            let _ = Box::from_raw(priv_ptr);
+            let _ = Box::from_raw(pub_a);
+            let _ = Box::from_raw(priv_a);
+            let _ = Box::from_raw(pub_b);
+            let _ = Box::from_raw(priv_b);
+            let _ = Box::from_raw(pub_b_reloaded);
         }
     }
 
@@ -640,23 +657,49 @@ mod tests {
 
     #[test]
     fn test_keygen_x448() {
-        let mut pub_ptr: *mut KeyObject = ptr::null_mut();
-        let mut priv_ptr: *mut KeyObject = ptr::null_mut();
+        let mut pub_a: *mut KeyObject = ptr::null_mut();
+        let mut priv_a: *mut KeyObject = ptr::null_mut();
+        let mut pub_b: *mut KeyObject = ptr::null_mut();
+        let mut priv_b: *mut KeyObject = ptr::null_mut();
         
-        let result = rn_crypto_keygen_x448(&mut pub_ptr, &mut priv_ptr);
+        assert_eq!(rn_crypto_keygen_x448(&mut pub_a, &mut priv_a), 0, "X448 key generation A should succeed");
+        assert_eq!(rn_crypto_keygen_x448(&mut pub_b, &mut priv_b), 0, "X448 key generation B should succeed");
         
-        assert_eq!(result, 0, "X448 key generation should succeed");
+        let pub_key_a = unsafe { &*pub_a };
+        let priv_key_a = unsafe { &*priv_a };
         
-        let pub_key = unsafe { &*pub_ptr };
-        let priv_key = unsafe { &*priv_ptr };
-        
-        // X448 raw keys are 56 bytes
-        assert_eq!(pub_key.data.len(), 56, "X448 public key should be 56 bytes");
-        assert_eq!(priv_key.data.len(), 56, "X448 private key should be 56 bytes");
+        // X448 keys are stored as standard SPKI (68B) / PKCS#8 (72B) DER
+        assert_eq!(pub_key_a.data.len(), 68, "X448 public key SPKI DER should be 68 bytes");
+        assert_eq!(priv_key_a.data.len(), 72, "X448 private key PKCS#8 DER should be 72 bytes");
+
+        // Export formats via rn_crypto_key_object_export: Spki=0, Pkcs8=1, Raw=4
+        assert_eq!(crate::keys::rn_crypto_key_object_export(pub_a, 0, ptr::null_mut()), 68);
+        assert_eq!(crate::keys::rn_crypto_key_object_export(pub_a, 4, ptr::null_mut()), 56);
+        assert_eq!(crate::keys::rn_crypto_key_object_export(priv_a, 1, ptr::null_mut()), 72);
+        assert_eq!(crate::keys::rn_crypto_key_object_export(priv_a, 4, ptr::null_mut()), 56);
+
+        // DH roundtrip: DH(A.priv, B.pub) == DH(B.priv, A.pub)
+        let mut secret_ab = [0u8; 56];
+        let mut secret_ba = [0u8; 56];
+        assert_eq!(crate::keys::rn_crypto_dh_compute_secret_from_keys(priv_a, pub_b, secret_ab.as_mut_ptr()), 56);
+        assert_eq!(crate::keys::rn_crypto_dh_compute_secret_from_keys(priv_b, pub_a, secret_ba.as_mut_ptr()), 56);
+        assert_eq!(secret_ab, secret_ba);
+
+        // Roundtrip through SPKI export -> new_public -> DH
+        let mut pub_b_spki = [0u8; 68];
+        assert_eq!(crate::keys::rn_crypto_key_object_export(pub_b, 0, pub_b_spki.as_mut_ptr()), 68);
+        let pub_b_reloaded = crate::keys::rn_crypto_key_object_new_public(pub_b_spki.as_ptr(), pub_b_spki.len());
+        assert!(!pub_b_reloaded.is_null());
+        let mut secret_ab_reloaded = [0u8; 56];
+        assert_eq!(crate::keys::rn_crypto_dh_compute_secret_from_keys(priv_a, pub_b_reloaded, secret_ab_reloaded.as_mut_ptr()), 56);
+        assert_eq!(secret_ab, secret_ab_reloaded);
         
         unsafe {
-            let _ = Box::from_raw(pub_ptr);
-            let _ = Box::from_raw(priv_ptr);
+            let _ = Box::from_raw(pub_a);
+            let _ = Box::from_raw(priv_a);
+            let _ = Box::from_raw(pub_b);
+            let _ = Box::from_raw(priv_b);
+            let _ = Box::from_raw(pub_b_reloaded);
         }
     }
 

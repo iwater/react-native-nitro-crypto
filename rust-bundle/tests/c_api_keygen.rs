@@ -105,7 +105,9 @@ fn test_c_api_keygen_x25519_lifecycle() {
     assert_eq!(result, 0);
     
     let pub_key = unsafe { &*pub_ptr };
-    assert_eq!(pub_key.data.len(), 32, "X25519 public key should be 32 bytes");
+    let priv_key = unsafe { &*priv_ptr };
+    assert_eq!(pub_key.data.len(), 44, "X25519 public key SPKI DER should be 44 bytes");
+    assert_eq!(priv_key.data.len(), 48, "X25519 private key PKCS#8 DER should be 48 bytes");
     
     unsafe {
         rn_crypto_key_object_free(pub_ptr);
@@ -144,7 +146,9 @@ fn test_c_api_keygen_x448_lifecycle() {
     assert_eq!(result, 0);
     
     let pub_key = unsafe { &*pub_ptr };
-    assert_eq!(pub_key.data.len(), 56, "X448 public key should be 56 bytes");
+    let priv_key = unsafe { &*priv_ptr };
+    assert_eq!(pub_key.data.len(), 68, "X448 public key SPKI DER should be 68 bytes");
+    assert_eq!(priv_key.data.len(), 72, "X448 private key PKCS#8 DER should be 72 bytes");
     
     unsafe {
         rn_crypto_key_object_free(pub_ptr);

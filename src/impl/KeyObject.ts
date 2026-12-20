@@ -76,7 +76,8 @@ export class KeyObject {
                 }
             }
         }
-        let exportFormat = 0 // Default (Spki/Pkcs8)
+        let defaultExportFormat = this.type === 'secret' ? 4 : (this.type === 'private' ? 1 : 0)
+        let exportFormat = defaultExportFormat // Default (Spki=0, Pkcs8=1, Raw=4)
         const typeArg = options?.type?.toLowerCase()
         const formatArg = options?.format?.toLowerCase()
 
@@ -89,15 +90,12 @@ export class KeyObject {
             return { kty: this.asymmetricKeyType === 'rsa' ? 'RSA' : 'EC' } as JsonWebKey
         }
 
-        if (typeArg === 'pkcs1') exportFormat = 2
-        else if (typeArg === 'sec1') exportFormat = 3
-        else if (typeArg === 'spki') exportFormat = 0
-        else if (typeArg === 'pkcs8') exportFormat = 1
-
         // KeyFormat: Spki=0, Pkcs8=1, Pkcs1=2, Sec1=3, Raw=4
         if (typeArg === 'spki') exportFormat = 0
-        if (typeArg === 'pkcs8') exportFormat = 1
-        if (typeArg === 'raw') exportFormat = 4
+        else if (typeArg === 'pkcs8') exportFormat = 1
+        else if (typeArg === 'pkcs1') exportFormat = 2
+        else if (typeArg === 'sec1') exportFormat = 3
+        else if (typeArg === 'raw') exportFormat = 4
 
         let dataAb = this.hybridKey.exportKey(exportFormat)
 

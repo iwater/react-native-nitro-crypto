@@ -743,9 +743,9 @@ export class SubtleCrypto {
             const ecdh = new ECDH(nodeCurve)
 
             if (curveName === 'X25519' || curveName === 'X448') {
-                const privKeyRaw = Buffer.from(baseKey._keyObject.hybridKey.extractData())
+                const privKeyRaw = Buffer.from(baseKey._keyObject.hybridKey.exportKey(4)) // Raw
                 ecdh.setPrivateKey(privKeyRaw)
-                const pubKeyRaw = Buffer.from(publicKey._keyObject.hybridKey.extractData())
+                const pubKeyRaw = Buffer.from(publicKey._keyObject.hybridKey.exportKey(4)) // Raw
                 const sharedSecret = ecdh.computeSecret(pubKeyRaw) as Buffer
                 const bytes = length / 8
                 return toArrayBuffer(sharedSecret.slice(0, bytes))
