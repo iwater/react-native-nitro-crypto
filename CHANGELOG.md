@@ -3,6 +3,55 @@
 All notable changes to **react-native-nitro-crypto** are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.6] — 2026-12-20
+
+A compatibility and maintenance release that embeds the Rust crypto core directly in the package and aligns many Node.js crypto behaviors and edge cases.
+
+### Highlights
+
+- **Embedded Rust core**: moved the native Rust implementation into `rust-bundle/` and updated build/copy scripts to use it instead of an external `rust_c_crypto` directory.
+- **Stream interoperability**: `Hash`, `Hmac`, `Cipheriv`, `Decipheriv`, `Sign`, and `Verify` now inherit from `Transform` / `Writable`, matching Node.js stream semantics.
+- **WebCrypto improvements**:
+  - added the `Crypto` class (`crypto.Crypto` / `crypto.webcrypto`) with illegal-constructor guards and receiver checks;
+  - normalized `CryptoKey.algorithm` (uppercase hash names, HMAC length);
+  - added `CryptoKey` custom inspection output.
+- **Key handling**: X25519 / X448 keys are now stored as DER; export formats and ECDH Montgomery curve support were aligned with Node.js.
+- **API compatibility fixes**: aligned SPKAC handling, `privateEncrypt` / `publicDecrypt`, `KeyObject` details, X509 behavior, callable constructors, cipher/decipher/hash/HMAC/sign/verify state checks, and argument validation with Node.js.
+- **Output encoding**: `Hash`, `Hmac`, and `Sign` now support `base64url` output encoding.
+- **Node.js 24.7+ compatibility extensions**:
+  - `crypto.argon2` / `argon2Sync` support the Node.js 24.7+ signature (including `secret` and `associatedData`) while keeping the legacy extension signature;
+  - added `crypto.encapsulate()` / `crypto.decapsulate()` supporting ML-KEM-512/768/1024, DHKEM X25519/X448/P-256/P-384/P-521, and RSA RSASVE;
+  - ML-KEM key pairs now use standard public/private `KeyObject` types with algorithm-specific `asymmetricKeyType` names.
+- **X509Certificate additions**: added `validFromDate` / `validToDate`, Node-formatted `validFrom` / `validTo`, `signatureAlgorithm` / `signatureAlgorithmOid`, and the internal `kSetIssuerCertificate` chain hook.
+- **Argument validation**: `crypto.setEngine()` now validates the `flags` argument type.
+- **Native binaries**: rebuilt prebuilt Android (`.so`), iOS (`.xcframework`), and macOS (`.a`) libraries with the new native symbols.
+- **Documentation**: README / README_zh and `docs/implementation-coverage.md` now use the **Node.js 22 API compatibility** wording and document known gaps.
+
+### Requirements
+
+- Node.js 22 `crypto` API compatibility target.
+- `react-native-nitro-modules` peer dependency range: `>=0.35.0 <0.38`
+- `react-native-nitro-buffer` `>=0.0.14`
+- iOS minimum deployment target: `min_ios_version_supported`, falling back to `15.1`; Android supported.
+
+### Full changelog (since 0.3.5)
+
+- feat: embed Rust crypto core as internal `rust-bundle`
+- chore(native): untrack prebuilt native libraries from git
+- chore(build): update Nitro `ignorePaths`, iOS deployment target, and peerDependencies
+- feat(crypto): inherit Transform/Writable for Hash, Hmac, Cipheriv, Decipheriv, Sign, Verify
+- fix(crypto): align boundary validations, state errors, key handling, X509, SPKAC, and callable constructors
+- feat(webcrypto): add Crypto class, illegal constructor guards, receiver checks, and CryptoKey inspect
+- fix(webcrypto): normalize CryptoKey.algorithm hash object and HMAC length
+- fix(crypto): support base64url output encoding in Hmac, Hash, and Sign
+- fix(crypto): store X25519/X448 keys as DER, align export formats, and allow ECDH Montgomery curves
+- feat(crypto): support Node.js 24.7+ Argon2 signature with `secret` / `associatedData` and keep legacy signature
+- feat(crypto): add `crypto.encapsulate()` / `crypto.decapsulate()` for ML-KEM, DHKEM, and RSA RSASVE
+- fix(keys): represent ML-KEM key pairs as standard public/private KeyObjects with algorithm-specific key types
+- feat(x509): add `validFromDate` / `validToDate`, Node-formatted validity strings, `signatureAlgorithm` / `signatureAlgorithmOid`, and `kSetIssuerCertificate`
+- fix(crypto): validate `setEngine` flags argument type
+- chore(native): rebuild prebuilt Android, iOS, and macOS libraries
+
 ## [0.3.5] — 2026-09-26
 
 > Aggregates the work released as `0.3.3` and `0.3.4` (no code changes beyond those;
@@ -75,9 +124,9 @@ handshakes directly on the native key material.
 
 ### Requirements
 
-- `react-native-nitro-modules` peer dependency range: `0.35.0 – 0.37.1`
+- `react-native-nitro-modules` peer dependency range at release: `0.35.0 – 0.37.1`
 - `react-native-nitro-buffer` `>=0.0.14`
-- iOS & Android supported; targets Node.js 24 `crypto` API compatibility.
+- iOS & Android supported; targets Node.js 22 `crypto` API compatibility.
 
 ### Full changelog (since 0.3.2)
 

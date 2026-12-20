@@ -1,12 +1,14 @@
-# Implementation Coverage - NodeJS
-This document attempts to describe the implementation status of Crypto APIs/Interfaces from Node.js in the `react-native-nitro-crypto` library.
+# Implementation Coverage - Node.js 22
+This document attempts to describe the implementation status of Crypto APIs/Interfaces from **Node.js 22** in the `react-native-nitro-crypto` library. APIs from newer Node.js versions or custom additions are listed separately under [Nitro Extensions / APIs beyond Node.js 22](#nitro-extensions--apis-beyond-nodejs-22).
 
 * ` ` - not implemented in Node
-* ❌ - implemented in Node, not react-native-nitro-crypto
-* ✅ - implemented in Node and react-native-nitro-crypto
-* 🚧 - work in progress
+* ❌ - implemented in Node 22, not react-native-nitro-crypto
+* ✅ - implemented in Node 22 and react-native-nitro-crypto
+* 🚧 - partially implemented / work in progress
 
-## Post-Quantum Cryptography (PQC)
+## Post-Quantum Cryptography (PQC) — Nitro extensions
+
+The following algorithms are provided by `react-native-nitro-crypto` as extensions beyond the Node.js 22 API:
 
 - **ML-DSA** (Module Lattice Digital Signature Algorithm, FIPS 204) - ML-DSA-44, ML-DSA-65, ML-DSA-87
 - **ML-KEM** (Module Lattice Key Encapsulation Mechanism, FIPS 203) - ML-KEM-512, ML-KEM-768, ML-KEM-1024
@@ -88,7 +90,9 @@ These algorithms provide quantum-resistant cryptography.
   * ✅ `x509.fingerprint512`
   * ✅ `x509.infoAccess`
   * ✅ `x509.issuer`
-  * ✅ `x509.issuerCertificate`
+  * ✅ `x509.issuerCertificate` (`undefined` for standalone certs matching Node.js; linkable via internal `kSetIssuerCertificate` for TLS chains)
+  * ✅ `x509.validFromDate`
+  * ✅ `x509.validToDate`
   * ✅ `x509.extKeyUsage`
   * ✅ `x509.publicKey`
   * ✅ `x509.keyUsage`
@@ -103,8 +107,6 @@ These algorithms provide quantum-resistant cryptography.
   * ✅ `x509.validTo`
   * ✅ `x509.verify(publicKey)`
 * ✅ node:crypto module methods and properties
-  * ✅ `crypto.argon2(algorithm, parameters, callback)`
-  * ✅ `crypto.argon2Sync(algorithm, parameters)`
   * ✅ `crypto.checkPrime(candidate[, options], callback)`
   * ✅ `crypto.checkPrimeSync(candidate[, options])`
   * ✅ `crypto.constants`
@@ -121,9 +123,7 @@ These algorithms provide quantum-resistant cryptography.
   * ✅ `crypto.createSecretKey(key[, encoding])`
   * ✅ `crypto.createSign(algorithm[, options])`
   * ✅ `crypto.createVerify(algorithm[, options])`
-  * ✅ `crypto.decapsulate(key, ciphertext[, callback])`
   * ✅ `crypto.diffieHellman(options[, callback])`
-  * ✅ `crypto.encapsulate(key[, callback])`
   * ✅ `crypto.fips`
   * ✅ `crypto.generateKey(type, options, callback)`
   * ✅ `crypto.generateKeyPair(type, options, callback)`
@@ -155,8 +155,8 @@ These algorithms provide quantum-resistant cryptography.
   * ✅ `crypto.randomUUID([options])`
   * ✅ `crypto.scrypt(password, salt, keylen[, options], callback)`
   * ✅ `crypto.scryptSync(password, salt, keylen[, options])`
-  * ✅ `crypto.secureHeapUsed()` (stub - returns zeros)
-  * ✅ `crypto.setEngine(engine[, flags])`
+  * 🚧 `crypto.secureHeapUsed()` (stub - returns zeros)
+  * 🚧 `crypto.setEngine(engine[, flags])` (only accepts `'dynamic'`; other engines throw `ERR_CRYPTO_ENGINE_UNKNOWN`)
   * ✅ `crypto.setFips(bool)`
   * ✅ `crypto.sign(algorithm, data, key[, callback])`
   * ✅ `crypto.subtle` (see below)
@@ -254,7 +254,7 @@ These algorithms provide quantum-resistant cryptography.
   * ✅ `cryptoKey.extractable`
   * ✅ `cryptoKey.type`
   * ✅ `cryptoKey.usages`
-* ✅ Class: `CryptoKeyPair`
+* ✅ Interface: `CryptoKeyPair`
   * ✅ `cryptoKeyPair.privateKey`
   * ✅ `cryptoKeyPair.publicKey`
 * ✅ Class: `CryptoSubtle`
@@ -262,20 +262,22 @@ These algorithms provide quantum-resistant cryptography.
 
 # `SubtleCrypto`
 
+> Note: ML-DSA and ML-KEM entries in the tables below, as well as the ML-KEM `encapsulate*` / `decapsulate*` helpers and `getPublicKey`, are Nitro extensions beyond Node.js 22.
+
 * ✅ Class: `SubtleCrypto`
   * ✅ static `supports(operation, algorithm[, lengthOrAdditionalAlgorithm])`
-  * ✅ `subtle.decapsulateBits(decapsulationAlgorithm, decapsulationKey, ciphertext)` (ML-KEM-512/768/1024)
-  * ✅ `subtle.decapsulateKey(decapsulationAlgorithm, decapsulationKey, ciphertext, sharedKeyAlgorithm, extractable, usages)` (ML-KEM-512/768/1024)
+  * ✅ `subtle.decapsulateBits(decapsulationAlgorithm, decapsulationKey, ciphertext)` (Nitro extension, ML-KEM-512/768/1024)
+  * ✅ `subtle.decapsulateKey(decapsulationAlgorithm, decapsulationKey, ciphertext, sharedKeyAlgorithm, extractable, usages)` (Nitro extension, ML-KEM-512/768/1024)
   * ✅ `subtle.decrypt(algorithm, key, data)`
   * ✅ `subtle.deriveBits(algorithm, baseKey, length)`
   * ✅ `subtle.deriveKey(algorithm, baseKey, derivedKeyAlgorithm, extractable, keyUsages)`
   * ✅ `subtle.digest(algorithm, data)`
-  * ✅ `subtle.encapsulateBits(encapsulationAlgorithm, encapsulationKey)` (ML-KEM-512/768/1024)
-  * ✅ `subtle.encapsulateKey(encapsulationAlgorithm, encapsulationKey, sharedKeyAlgorithm, extractable, usages)` (ML-KEM-512/768/1024)
+  * ✅ `subtle.encapsulateBits(encapsulationAlgorithm, encapsulationKey)` (Nitro extension, ML-KEM-512/768/1024)
+  * ✅ `subtle.encapsulateKey(encapsulationAlgorithm, encapsulationKey, sharedKeyAlgorithm, extractable, usages)` (Nitro extension, ML-KEM-512/768/1024)
   * ✅ `subtle.encrypt(algorithm, key, data)`
   * ✅ `subtle.exportKey(format, key)`
   * ✅ `subtle.generateKey(algorithm, extractable, keyUsages)`
-  * ✅ `subtle.getPublicKey(key, keyUsages)`
+  * ✅ `subtle.getPublicKey(key, keyUsages)` (Nitro extension)
   * ✅ `subtle.importKey(format, keyData, algorithm, extractable, keyUsages)`
   * ✅ `subtle.sign(algorithm, key, data)`
   * ✅ `subtle.unwrapKey(format, wrappedKey, unwrappingKey, unwrapAlgo, unwrappedKeyAlgo, extractable, keyUsages)`
@@ -501,3 +503,26 @@ These algorithms provide quantum-resistant cryptography.
 | `AES-OCB`           | ✅ |
 | `ChaCha20-Poly1305` | ✅ |
 | `RSA-OAEP`          | ✅ |
+
+# Nitro Extensions / APIs beyond Node.js 22
+
+The following exports are custom additions or APIs introduced after Node.js 22.
+
+## Post-Quantum Cryptography (PQC)
+
+- ✅ **ML-DSA** (FIPS 204): ML-DSA-44, ML-DSA-65, ML-DSA-87 — key generation, sign/verify, WebCrypto import/export.
+- ✅ **ML-KEM** (FIPS 203): ML-KEM-512, ML-KEM-768, ML-KEM-1024 — key generation, `subtle.encapsulateBits`/`encapsulateKey`/`decapsulateBits`/`decapsulateKey`.
+
+## Node.js 24+ APIs
+
+- ✅ `crypto.argon2(algorithm, parameters, callback)` / `crypto.argon2Sync(algorithm, parameters)` (Node.js 24.7+, supports `secret` & `associatedData`; also keeps legacy `(password, salt[, options][, callback])` signature compatibility).
+- ✅ `crypto.encapsulate(key[, callback])` / `crypto.decapsulate(key, ciphertext[, callback])` (Node.js 24.7+, supports ML-KEM-512/768/1024, DHKEM X25519/X448/P-256/P-384/P-521, and RSA RSASVE).
+- ✅ `x509.signatureAlgorithm` / `x509.signatureAlgorithmOid` (Node.js 24.9+).
+
+## Custom helpers and aliases
+
+- ✅ `crypto.aeadEncrypt(algorithm, key, nonce, plaintext, aad)` / `crypto.aeadDecrypt(algorithm, key, nonce, ciphertext, aad)`
+- ✅ `crypto.aesKwWrap(kek, key)` / `crypto.aesKwUnwrap(kek, wrapped)`
+- ✅ `crypto.pseudoRandomBytes(size[, callback])` (deprecated Node.js alias)
+- ✅ `ECDH.sign(data[, encoding])` (ephemeral signing)
+- ✅ `createHash('blake3')` / `getHashes()` includes BLAKE3
