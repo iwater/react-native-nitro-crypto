@@ -991,6 +991,11 @@ export const crypto = {
             err.code = 'ERR_INVALID_ARG_TYPE'
             throw err
         }
+        if (flags !== undefined && flags !== null && typeof flags !== 'number') {
+            const err = new TypeError(`The "flags" argument must be of type number. Received ${formatReceived(flags)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
         if (engine === 'dynamic') {
             return
         }
