@@ -328,6 +328,7 @@ export interface NitroNodeCrypto extends HybridObject<{ ios: 'c++', android: 'c+
     generateKeyPairEd448(): KeyPair
     generateKeyPairDSA(L: number, N: number): KeyPair
     argon2(password: ArrayBuffer, salt: ArrayBuffer, iterations: number, memoryLimit: number, parallelism: number, hashLength: number, type: number, version: number): ArrayBuffer
+    argon2Ex(password: ArrayBuffer, salt: ArrayBuffer, secret: ArrayBuffer, associatedData: ArrayBuffer, iterations: number, memoryLimit: number, parallelism: number, hashLength: number, type: number, version: number): ArrayBuffer
 
     // ==================== ML-DSA (FIPS 204) ====================
     /**

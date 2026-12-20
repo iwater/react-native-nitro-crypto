@@ -30,6 +30,6 @@ pub use random::rn_crypto_random_bytes;
 pub use hash::{rn_crypto_sha1, rn_crypto_sha256, rn_crypto_sha512, rn_crypto_md5};
 pub use hmac::rn_crypto_hmac_sha256;
 pub use pbkdf2::rn_crypto_pbkdf2_sha256;
-pub use argon2::rn_crypto_argon2;
+pub use argon2::{rn_crypto_argon2, rn_crypto_argon2_ex};
 // diffie_hellman and cipher functions are exported directly via #[no_mangle]
 

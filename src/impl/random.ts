@@ -340,16 +340,180 @@ export function scrypt(password: string | Buffer | ArrayBuffer, salt: string | B
     }, 0)
 }
 
-export function argon2Sync(password: string | Buffer | ArrayBuffer, salt: string | Buffer | ArrayBuffer, options?: {
+export type Argon2Algorithm = 'argon2d' | 'argon2i' | 'argon2id'
+
+export interface Argon2Parameters {
+    message: string | Buffer | ArrayBuffer | ArrayBufferView
+    nonce: string | Buffer | ArrayBuffer | ArrayBufferView
+    parallelism: number
+    tagLength: number
+    memory: number
+    passes: number
+    secret?: string | Buffer | ArrayBuffer | ArrayBufferView
+    associatedData?: string | Buffer | ArrayBuffer | ArrayBufferView
+}
+
+export interface LegacyArgon2Options {
     type?: number // 0=Argon2d, 1=Argon2i, 2=Argon2id (default)
     version?: number // 0=0x10, 1=0x13 (default)
     hashLength?: number // default 32
     timeCost?: number // iterations, default 3
-    memoryCost?: number // memory in KiB, default 4096 (4MB) or 65536?
-    parallelism?: number // default 1
-}): Buffer {
-    const passAb = toArrayBuffer(password)
-    const saltAb = toArrayBuffer(salt)
+    memoryCost?: number // memory in KiB, default 65536
+    parallelism?: number // default 4
+}
+
+function isBinaryInput(val: unknown): val is string | Buffer | ArrayBuffer | ArrayBufferView {
+    return (
+        typeof val === 'string' ||
+        Buffer.isBuffer(val) ||
+        val instanceof ArrayBuffer ||
+        ArrayBuffer.isView(val)
+    )
+}
+
+function isNodeArgon2Signature(arg1: unknown, arg2: unknown): boolean {
+    return typeof arg1 === 'string' && arg2 !== null && typeof arg2 === 'object' && !isBinaryInput(arg2)
+}
+
+function validateNodeArgon2(algorithm: unknown, parameters: any): {
+    type: number
+    messageAb: ArrayBuffer
+    nonceAb: ArrayBuffer
+    secretAb: ArrayBuffer | null
+    adAb: ArrayBuffer | null
+    passes: number
+    memory: number
+    parallelism: number
+    tagLength: number
+} {
+    if (algorithm !== 'argon2d' && algorithm !== 'argon2i' && algorithm !== 'argon2id') {
+        const err = new TypeError(`The argument 'algorithm' must be one of: 'argon2d', 'argon2i', 'argon2id'. Received ${formatReceived(algorithm)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_VALUE'
+        throw err
+    }
+    if (!parameters || typeof parameters !== 'object') {
+        const err = new TypeError(`The "parameters" argument must be of type object. Received ${formatReceived(parameters)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!isBinaryInput(parameters.message)) {
+        const err = new TypeError(`The "parameters.message" property must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(parameters.message)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!isBinaryInput(parameters.nonce)) {
+        const err = new TypeError(`The "parameters.nonce" property must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(parameters.nonce)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+
+    const messageAb = prepareBuffer(parameters.message)
+    const nonceAb = prepareBuffer(parameters.nonce)
+    if (nonceAb.byteLength < 8 || nonceAb.byteLength > 0xffffffff) {
+        const err = new RangeError(`The value of "parameters.nonce.byteLength" is out of range. It must be >= 8 && <= 4294967295. Received ${nonceAb.byteLength}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+
+    const { parallelism, tagLength, memory, passes, secret, associatedData } = parameters
+    if (typeof parallelism !== 'number' || Number.isNaN(parallelism)) {
+        const err = new TypeError(`The "parameters.parallelism" property must be of type number. Received ${formatReceived(parallelism)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isInteger(parallelism) || parallelism < 1 || parallelism > 0xffffff) {
+        const err = new RangeError(`The value of "parameters.parallelism" is out of range. It must be >= 1 && <= 16777215. Received ${parallelism}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+
+    if (typeof tagLength !== 'number' || Number.isNaN(tagLength)) {
+        const err = new TypeError(`The "parameters.tagLength" property must be of type number. Received ${formatReceived(tagLength)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isInteger(tagLength) || tagLength < 4 || tagLength > 0xffffffff) {
+        const err = new RangeError(`The value of "parameters.tagLength" is out of range. It must be >= 4 && <= 4294967295. Received ${tagLength}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+
+    if (typeof memory !== 'number' || Number.isNaN(memory)) {
+        const err = new TypeError(`The "parameters.memory" property must be of type number. Received ${formatReceived(memory)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isInteger(memory) || memory < 8 * parallelism || memory > 0xffffffff) {
+        const err = new RangeError(`The value of "parameters.memory" is out of range. It must be >= ${8 * parallelism} && <= 4294967295. Received ${memory}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+
+    if (typeof passes !== 'number' || Number.isNaN(passes)) {
+        const err = new TypeError(`The "parameters.passes" property must be of type number. Received ${formatReceived(passes)}`) as TypeError & { code: string }
+        err.code = 'ERR_INVALID_ARG_TYPE'
+        throw err
+    }
+    if (!Number.isInteger(passes) || passes < 1 || passes > 0xffffffff) {
+        const err = new RangeError(`The value of "parameters.passes" is out of range. It must be >= 1 && <= 4294967295. Received ${passes}`) as RangeError & { code: string }
+        err.code = 'ERR_OUT_OF_RANGE'
+        throw err
+    }
+
+    let secretAb: ArrayBuffer | null = null
+    if (secret !== undefined) {
+        if (!isBinaryInput(secret)) {
+            const err = new TypeError(`The "parameters.secret" property must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(secret)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        secretAb = prepareBuffer(secret)
+    }
+
+    let adAb: ArrayBuffer | null = null
+    if (associatedData !== undefined) {
+        if (!isBinaryInput(associatedData)) {
+            const err = new TypeError(`The "parameters.associatedData" property must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received ${formatReceived(associatedData)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        adAb = prepareBuffer(associatedData)
+    }
+
+    const type = algorithm === 'argon2d' ? 0 : algorithm === 'argon2i' ? 1 : 2
+    return { type, messageAb, nonceAb, secretAb, adAb, passes, memory, parallelism, tagLength }
+}
+
+export function argon2Sync(algorithm: Argon2Algorithm, parameters: Argon2Parameters): Buffer
+export function argon2Sync(password: string | Buffer | ArrayBuffer | ArrayBufferView, salt: string | Buffer | ArrayBuffer | ArrayBufferView, options?: LegacyArgon2Options): Buffer
+export function argon2Sync(
+    arg1: Argon2Algorithm | string | Buffer | ArrayBuffer | ArrayBufferView,
+    arg2: Argon2Parameters | string | Buffer | ArrayBuffer | ArrayBufferView,
+    options?: LegacyArgon2Options
+): Buffer {
+    if (isNodeArgon2Signature(arg1, arg2)) {
+        const { type, messageAb, nonceAb, secretAb, adAb, passes, memory, parallelism, tagLength } = validateNodeArgon2(arg1, arg2)
+        const hasExt = (secretAb !== null && secretAb.byteLength > 0) || (adAb !== null && adAb.byteLength > 0)
+        const resultAb = hasExt
+            ? native.argon2Ex(
+                messageAb,
+                nonceAb,
+                secretAb ?? new ArrayBuffer(0),
+                adAb ?? new ArrayBuffer(0),
+                passes,
+                memory,
+                parallelism,
+                tagLength,
+                type,
+                1
+            )
+            : native.argon2(messageAb, nonceAb, passes, memory, parallelism, tagLength, type, 1)
+        return Buffer.from(resultAb)
+    }
+
+    // Legacy Nitro extension signature: (password, salt, options?)
+    const passAb = toArrayBuffer(arg1 as any)
+    const saltAb = toArrayBuffer(arg2 as any)
     const type = options?.type ?? 2
     const version = options?.version ?? 1
     const hashLength = options?.hashLength ?? 32
@@ -361,17 +525,44 @@ export function argon2Sync(password: string | Buffer | ArrayBuffer, salt: string
     return Buffer.from(resultAb)
 }
 
-export function argon2(password: string | Buffer | ArrayBuffer, salt: string | Buffer | ArrayBuffer, options: any, callback?: (err: Error | null, key: Buffer) => void): void {
-    let opts = options
-    let cb = callback
-    if (typeof options === 'function') {
-        cb = options
+export function argon2(algorithm: Argon2Algorithm, parameters: Argon2Parameters, callback: (err: Error | null, derivedKey: Buffer) => void): void
+export function argon2(password: string | Buffer | ArrayBuffer | ArrayBufferView, salt: string | Buffer | ArrayBuffer | ArrayBufferView, options: LegacyArgon2Options | ((err: Error | null, key: Buffer) => void), callback?: (err: Error | null, key: Buffer) => void): void
+export function argon2(
+    arg1: Argon2Algorithm | string | Buffer | ArrayBuffer | ArrayBufferView,
+    arg2: Argon2Parameters | string | Buffer | ArrayBuffer | ArrayBufferView,
+    arg3?: any,
+    arg4?: (err: Error | null, key: Buffer) => void
+): void {
+    if (isNodeArgon2Signature(arg1, arg2)) {
+        if (typeof arg3 !== 'function') {
+            const err = new TypeError(`The "callback" argument must be of type function. Received ${formatReceived(arg3)}`) as TypeError & { code: string }
+            err.code = 'ERR_INVALID_ARG_TYPE'
+            throw err
+        }
+        // Validate synchronously like Node.js
+        validateNodeArgon2(arg1, arg2)
+        setTimeout(() => {
+            try {
+                const res = argon2Sync(arg1 as Argon2Algorithm, arg2 as Argon2Parameters)
+                arg3(null, res)
+            } catch (err: any) {
+                arg3(err, null as any)
+            }
+        }, 0)
+        return
+    }
+
+    // Legacy Nitro extension signature: (password, salt, options?, callback?)
+    let opts = arg3
+    let cb = arg4
+    if (typeof arg3 === 'function') {
+        cb = arg3
         opts = {}
     }
 
     setTimeout(() => {
         try {
-            const res = argon2Sync(password, salt, opts)
+            const res = argon2Sync(arg1 as any, arg2 as any, opts)
             if (cb) cb(null, res)
         } catch (err: any) {
             if (cb) cb(err, null as any)

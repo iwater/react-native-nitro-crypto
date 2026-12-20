@@ -1281,6 +1281,38 @@ HybridNodeCrypto::argon2(const std::shared_ptr<ArrayBuffer> &password,
   return ArrayBuffer::copy(out.data(), out.size());
 }
 
+std::shared_ptr<ArrayBuffer> HybridNodeCrypto::argon2Ex(
+    const std::shared_ptr<ArrayBuffer> &password,
+    const std::shared_ptr<ArrayBuffer> &salt,
+    const std::shared_ptr<ArrayBuffer> &secret,
+    const std::shared_ptr<ArrayBuffer> &associatedData, double iterations,
+    double memoryLimit, double parallelism, double hashLength, double type,
+    double version) {
+  if (!password || !salt)
+    throw std::runtime_error("argon2: invalid input");
+
+  const uint8_t *secretPtr =
+      (secret && secret->size() > 0) ? secret->data() : nullptr;
+  size_t secretLen = secret ? secret->size() : 0;
+  const uint8_t *adPtr = (associatedData && associatedData->size() > 0)
+                             ? associatedData->data()
+                             : nullptr;
+  size_t adLen = associatedData ? associatedData->size() : 0;
+
+  std::vector<uint8_t> out(static_cast<size_t>(hashLength));
+  int32_t res = rn_crypto_argon2_ex(
+      password->data(), password->size(), salt->data(), salt->size(), secretPtr,
+      secretLen, adPtr, adLen, static_cast<uint32_t>(iterations),
+      static_cast<uint32_t>(memoryLimit), static_cast<uint32_t>(parallelism),
+      static_cast<uint32_t>(hashLength), static_cast<int32_t>(type),
+      static_cast<int32_t>(version), out.data());
+
+  if (res < 0) {
+    throw std::runtime_error("argon2 failed");
+  }
+  return ArrayBuffer::copy(out.data(), out.size());
+}
+
 // ==================== HybridKeyObject Methods ====================
 
 double HybridKeyObject::getType() {

@@ -313,6 +313,14 @@ public:
          double memoryLimit, double parallelism, double hashLength, double type,
          double version) override;
 
+  std::shared_ptr<ArrayBuffer>
+  argon2Ex(const std::shared_ptr<ArrayBuffer> &password,
+           const std::shared_ptr<ArrayBuffer> &salt,
+           const std::shared_ptr<ArrayBuffer> &secret,
+           const std::shared_ptr<ArrayBuffer> &associatedData,
+           double iterations, double memoryLimit, double parallelism,
+           double hashLength, double type, double version) override;
+
   // Ed448 Key Generation
   KeyPair generateKeyPairEd448() override;
 

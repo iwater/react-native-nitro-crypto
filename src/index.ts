@@ -59,6 +59,9 @@ import {
     scryptSync,
     argon2,
     argon2Sync,
+    type Argon2Algorithm,
+    type Argon2Parameters,
+    type LegacyArgon2Options,
     generatePrime,
     generatePrimeSync,
     checkPrime,
@@ -94,7 +97,10 @@ export type {
     KeyType,
     KeyObjectType,
     JsonWebKey,
-    BufferSource
+    BufferSource,
+    Argon2Algorithm,
+    Argon2Parameters,
+    LegacyArgon2Options
 }
 export interface CryptoKeyPair {
     publicKey: CryptoKey;

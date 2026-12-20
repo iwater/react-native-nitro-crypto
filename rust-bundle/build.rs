@@ -598,6 +598,7 @@ int32_t rn_crypto_scrypt(const uint8_t* password, size_t password_len, const uin
 // ==================== Argon2 ====================
 
 int32_t rn_crypto_argon2(const uint8_t* password, size_t password_len, const uint8_t* salt, size_t salt_len, uint32_t iterations, uint32_t memory_cost, uint32_t parallelism, uint32_t hash_length, int32_t type_arg, int32_t version_arg, uint8_t* out);
+int32_t rn_crypto_argon2_ex(const uint8_t* password, size_t password_len, const uint8_t* salt, size_t salt_len, const uint8_t* secret, size_t secret_len, const uint8_t* associated_data, size_t associated_data_len, uint32_t iterations, uint32_t memory_cost, uint32_t parallelism, uint32_t hash_length, int32_t type_arg, int32_t version_arg, uint8_t* out);
 
 // ==================== AEAD (AES-GCM, ChaCha20-Poly1305, AES-OCB) ====================
 
