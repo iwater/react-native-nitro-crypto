@@ -54,7 +54,7 @@ export class SignImpl extends Writable {
         return this
     }
 
-    sign(privateKey: string | Buffer | ArrayBuffer | KeyObject, outputEncoding?: 'hex' | 'base64'): Buffer | string {
+    sign(privateKey: string | Buffer | ArrayBuffer | KeyObject, outputEncoding?: 'hex' | 'base64' | 'base64url'): Buffer | string {
         if (privateKey === undefined || privateKey === null) {
             const err = new Error('No key provided to sign') as Error & { code: string }
             err.code = 'ERR_CRYPTO_SIGN_KEY_REQUIRED'
@@ -73,6 +73,7 @@ export class SignImpl extends Writable {
 
         if (outputEncoding === 'hex') return resultBuf.toString('hex')
         if (outputEncoding === 'base64') return resultBuf.toString('base64')
+        if (outputEncoding === 'base64url') return resultBuf.toString('base64url')
         return resultBuf
     }
 }

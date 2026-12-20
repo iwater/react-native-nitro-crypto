@@ -81,8 +81,8 @@ export class Hash extends Transform {
     }
 
     digest(): Buffer
-    digest(encoding: 'hex' | 'base64'): string
-    digest(encoding?: 'hex' | 'base64'): Buffer | string {
+    digest(encoding: 'hex' | 'base64' | 'base64url'): string
+    digest(encoding?: 'hex' | 'base64' | 'base64url'): Buffer | string {
         if (this.isFinalized) {
             const err = new Error('Digest already called') as Error & { code: string }
             err.code = 'ERR_CRYPTO_HASH_FINALIZED'
@@ -182,6 +182,7 @@ export class Hash extends Transform {
         const hashBuf = Buffer.from(hashAb)
         if (encoding === 'hex') return hashBuf.toString('hex')
         if (encoding === 'base64') return hashBuf.toString('base64')
+        if (encoding === 'base64url') return hashBuf.toString('base64url')
         return hashBuf
     }
 

@@ -97,8 +97,8 @@ export class Hmac extends Transform {
     }
 
     digest(): Buffer
-    digest(encoding: 'hex' | 'base64'): string
-    digest(encoding?: 'hex' | 'base64'): Buffer | string {
+    digest(encoding: 'hex' | 'base64' | 'base64url'): string
+    digest(encoding?: 'hex' | 'base64' | 'base64url'): Buffer | string {
         if (this.isFinalized) {
             const empty = Buffer.alloc(0)
             if (encoding && encoding !== ('buffer' as any)) return empty.toString(encoding)
@@ -111,6 +111,7 @@ export class Hmac extends Transform {
         const hashBuf = Buffer.from(hashAb)
         if (encoding === 'hex') return hashBuf.toString('hex')
         if (encoding === 'base64') return hashBuf.toString('base64')
+        if (encoding === 'base64url') return hashBuf.toString('base64url')
         return hashBuf
     }
 }
