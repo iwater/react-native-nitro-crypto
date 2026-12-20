@@ -465,15 +465,16 @@ export function generateKeyPairSync(
             privateValue
         )
     } else if (type === 'ml-kem-512' || type === 'ml-kem-768' || type === 'ml-kem-1024') {
-        // ML-KEM (Post-Quantum KEM)
-        const levelMap: Record<string, number> = { 'ml-kem-512': 512, 'ml-kem-768': 768, 'ml-kem-1024': 1024 }
-        const level = levelMap[type]
+        // ML-KEM (Post-Quantum KEM) - standard public/private SPKI/PKCS#8 KeyObjects
+        const levelMap: Record<string, { level: number; algId: number }> = {
+            'ml-kem-512': { level: 512, algId: 13 },
+            'ml-kem-768': { level: 768, algId: 14 },
+            'ml-kem-1024': { level: 1024, algId: 15 },
+        }
+        const { level, algId } = levelMap[type]
         const kp = native.mlkemKeygen(level)
-        // For ML-KEM, we store raw keys as secret KeyObjects with the algorithm type info
-        // Note: native.mlkemKeygen returns { encapsulationKey, decapsulationKey }
-        publicKey = native.createKeyObjectSecret(kp.encapsulationKey)
-        privateKey = native.createKeyObjectSecret(kp.decapsulationKey)
-        // Return as KeyObject (note: type will be 'secret', need proper KeyObject for PQ)
+        publicKey = native.createKeyObjectFromRaw(kp.encapsulationKey, algId, true)
+        privateKey = native.createKeyObjectFromRaw(kp.decapsulationKey, algId, false)
         return {
             publicKey: new KeyObject(publicKey),
             privateKey: new KeyObject(privateKey)

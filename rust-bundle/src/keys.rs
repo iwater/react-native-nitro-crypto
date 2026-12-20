@@ -131,10 +131,18 @@ impl KeyObject {
                  AsymmetricKeyType::Ed448
              } else if alg_oid == OID_X448 {
                  AsymmetricKeyType::X448
-             } else if alg_oid == OID_ML_KEM_512 || alg_oid == OID_ML_KEM_768 || alg_oid == OID_ML_KEM_1024 {
-                AsymmetricKeyType::MlKem
-             } else if alg_oid == OID_ML_DSA_44 || alg_oid == OID_ML_DSA_65 || alg_oid == OID_ML_DSA_87 {
-                AsymmetricKeyType::MlDsa
+             } else if alg_oid == OID_ML_KEM_512 {
+                 AsymmetricKeyType::MlKem512
+             } else if alg_oid == OID_ML_KEM_768 {
+                 AsymmetricKeyType::MlKem768
+             } else if alg_oid == OID_ML_KEM_1024 {
+                 AsymmetricKeyType::MlKem1024
+             } else if alg_oid == OID_ML_DSA_44 {
+                 AsymmetricKeyType::MlDsa44
+             } else if alg_oid == OID_ML_DSA_65 {
+                 AsymmetricKeyType::MlDsa65
+             } else if alg_oid == OID_ML_DSA_87 {
+                 AsymmetricKeyType::MlDsa87
              } else {
                  AsymmetricKeyType::Unknown
              };
@@ -184,10 +192,18 @@ impl KeyObject {
                  AsymmetricKeyType::Ed448
              } else if alg_oid == OID_X448 {
                  AsymmetricKeyType::X448
-             } else if alg_oid == OID_ML_KEM_512 || alg_oid == OID_ML_KEM_768 || alg_oid == OID_ML_KEM_1024 {
-                AsymmetricKeyType::MlKem
-             } else if alg_oid == OID_ML_DSA_44 || alg_oid == OID_ML_DSA_65 || alg_oid == OID_ML_DSA_87 {
-                AsymmetricKeyType::MlDsa
+             } else if alg_oid == OID_ML_KEM_512 {
+                 AsymmetricKeyType::MlKem512
+             } else if alg_oid == OID_ML_KEM_768 {
+                 AsymmetricKeyType::MlKem768
+             } else if alg_oid == OID_ML_KEM_1024 {
+                 AsymmetricKeyType::MlKem1024
+             } else if alg_oid == OID_ML_DSA_44 {
+                 AsymmetricKeyType::MlDsa44
+             } else if alg_oid == OID_ML_DSA_65 {
+                 AsymmetricKeyType::MlDsa65
+             } else if alg_oid == OID_ML_DSA_87 {
+                 AsymmetricKeyType::MlDsa87
              } else {
                  AsymmetricKeyType::Unknown
              };
@@ -224,55 +240,39 @@ impl KeyObject {
         use pkcs8::PrivateKeyInfo;
         use der::Encode;
 
-        let oid = match alg_type {
-            AsymmetricKeyType::Ed25519 => OID_ED25519,
-            AsymmetricKeyType::X25519 => OID_X25519,
-            AsymmetricKeyType::Ed448 => OID_ED448,
-            AsymmetricKeyType::X448 => OID_X448,
-            AsymmetricKeyType::MlKem => OID_ML_KEM_768, // Defaulting or probing? Need sub-type. For now default 768 or assume provided by wrapper logic?
-            // Raw import usually implies we know exactly what it is. 
-            // For ML-KEM/DSA, raw key sizes distinguish variants.
-            // But here we receive just generic type.
-            // Let's assume the wrapper passed correct type or we infer from length.
-            AsymmetricKeyType::MlDsa => OID_ML_DSA_65, // Default/Placeholder
-            AsymmetricKeyType::Ec => OID_EC_PUBLIC_KEY,
-            // For KDFs/Symmetric, "Raw" is invalid for AsymmetricKeyType usually, but if we treat them as KeyObject:
-            // Actually KeyObject has KeyType::Secret.
-            // If new_from_raw is called for Symmetric/Secret keys, it should be simple.
-            // But new_from_raw returns KeyObject.
-            // Let's handle generic secret key import if type matches.
-             AsymmetricKeyType::Hmac | AsymmetricKeyType::Hkdf | AsymmetricKeyType::Pbkdf2 => {
-                 return Err("Use new_secret for symmetric keys or handle specialized logic".to_string());
-             },
-             _ => return Err("Unsupported raw import algorithm".to_string()),
-        };
-
-        
-        // Refine OID based on length for PQC if generic type
-        let (oid, params) = if alg_type == AsymmetricKeyType::MlKem {
-             match data.len() {
-                 800 | 1632 => (OID_ML_KEM_512, None), // pk=800, sk=1632
-                 1184 | 2400 => (OID_ML_KEM_768, None),
-                 1568 | 3168 => (OID_ML_KEM_1024, None),
-                 _ => return Err("Invalid ML-KEM key length".to_string()),
-             }
-        } else if alg_type == AsymmetricKeyType::MlDsa {
-             match data.len() {
-                 1312 | 2528 => (OID_ML_DSA_44, None), // pk=1312, sk=2528
-                 1952 | 4000 => (OID_ML_DSA_65, None),
-                 2592 | 4864 => (OID_ML_DSA_87, None),
-                 _ => return Err("Invalid ML-DSA key length".to_string()),
-             }
-        } else if alg_type == AsymmetricKeyType::Ec {
-             // Basic length check for uncompressed point (04 + x + y)
-             match data.len() {
-                 65 => (OID_EC_PUBLIC_KEY, Some(OID_EC_P256)),
-                 97 => (OID_EC_PUBLIC_KEY, Some(OID_EC_P384)),
-                 133 => (OID_EC_PUBLIC_KEY, Some(OID_EC_P521)),
-                 _ => return Err("Invalid EC raw key length".to_string()),
-             }
-        } else {
-             (oid, None)
+        let (oid, params, resolved_alg_type) = match alg_type {
+            AsymmetricKeyType::Ed25519 => (OID_ED25519, None, AsymmetricKeyType::Ed25519),
+            AsymmetricKeyType::X25519 => (OID_X25519, None, AsymmetricKeyType::X25519),
+            AsymmetricKeyType::Ed448 => (OID_ED448, None, AsymmetricKeyType::Ed448),
+            AsymmetricKeyType::X448 => (OID_X448, None, AsymmetricKeyType::X448),
+            AsymmetricKeyType::MlKem | AsymmetricKeyType::MlKem512 | AsymmetricKeyType::MlKem768 | AsymmetricKeyType::MlKem1024 => {
+                match data.len() {
+                    800 | 1632 if alg_type == AsymmetricKeyType::MlKem || alg_type == AsymmetricKeyType::MlKem512 => (OID_ML_KEM_512, None, AsymmetricKeyType::MlKem512),
+                    1184 | 2400 if alg_type == AsymmetricKeyType::MlKem || alg_type == AsymmetricKeyType::MlKem768 => (OID_ML_KEM_768, None, AsymmetricKeyType::MlKem768),
+                    1568 | 3168 if alg_type == AsymmetricKeyType::MlKem || alg_type == AsymmetricKeyType::MlKem1024 => (OID_ML_KEM_1024, None, AsymmetricKeyType::MlKem1024),
+                    _ => return Err("Invalid ML-KEM key length".to_string()),
+                }
+            },
+            AsymmetricKeyType::MlDsa | AsymmetricKeyType::MlDsa44 | AsymmetricKeyType::MlDsa65 | AsymmetricKeyType::MlDsa87 => {
+                match data.len() {
+                    1312 | 2528 | 2560 if alg_type == AsymmetricKeyType::MlDsa || alg_type == AsymmetricKeyType::MlDsa44 => (OID_ML_DSA_44, None, AsymmetricKeyType::MlDsa44),
+                    1952 | 4000 | 4032 if alg_type == AsymmetricKeyType::MlDsa || alg_type == AsymmetricKeyType::MlDsa65 => (OID_ML_DSA_65, None, AsymmetricKeyType::MlDsa65),
+                    2592 | 4864 | 4896 if alg_type == AsymmetricKeyType::MlDsa || alg_type == AsymmetricKeyType::MlDsa87 => (OID_ML_DSA_87, None, AsymmetricKeyType::MlDsa87),
+                    _ => return Err("Invalid ML-DSA key length".to_string()),
+                }
+            },
+            AsymmetricKeyType::Ec => {
+                match data.len() {
+                    65 => (OID_EC_PUBLIC_KEY, Some(OID_EC_P256), AsymmetricKeyType::Ec),
+                    97 => (OID_EC_PUBLIC_KEY, Some(OID_EC_P384), AsymmetricKeyType::Ec),
+                    133 => (OID_EC_PUBLIC_KEY, Some(OID_EC_P521), AsymmetricKeyType::Ec),
+                    _ => return Err("Invalid EC raw key length".to_string()),
+                }
+            },
+            AsymmetricKeyType::Hmac | AsymmetricKeyType::Hkdf | AsymmetricKeyType::Pbkdf2 => {
+                return Err("Use new_secret for symmetric keys or handle specialized logic".to_string());
+            },
+            _ => return Err("Unsupported raw import algorithm".to_string()),
         };
 
         let alg_id = AlgorithmIdentifier {
@@ -288,7 +288,7 @@ impl KeyObject {
             match spki.to_der() {
                 Ok(der) => Ok(Self {
                     key_type: KeyType::Public,
-                    asymmetric_key_type: alg_type,
+                    asymmetric_key_type: resolved_alg_type,
                     data: der,
                     dh_prime: None,
                     dh_generator: None,
@@ -296,22 +296,6 @@ impl KeyObject {
                 Err(_) => Err("Failed to encode SPKI".to_string()),
             }
         } else {
-            // For Octet key pair (Ed/X), private key in PKCS#8 is usually wrapping an OctetString which is the raw key.
-            // Actually it's CurvePrivateKey ::= OCTET STRING
-            // But wrapped in PrivateKeyInfo structure.
-            // We need to encode the raw key as an octet string DER, then put it into private_key field of PrivateKeyInfo.
-            
-            // Encode raw key as OctetString
-            // But wait, for Ed25519/X25519, the private key in PKCS#8 `private_key` field IS the OctetString (DER encoded or raw?).
-            // RFC 8410: "CurvePrivateKey ::= OCTET STRING".
-            // The `private_key` field of `PrivateKeyInfo` is `OCTET STRING`.
-            // So we need to put the DER encoding of `CurvePrivateKey` (which is itself an OCTET STRING) into the `private_key` OCTET STRING slot?
-            // No, `PrivateKeyInfo.private_key` is just bytes.
-            // But those bytes must be the DER encoding of the algorithm-specific private key structure.
-            // For Ed/X, that structure is `OCTET STRING`.
-            // So we take raw bytes, wrap in DER Octet String, and use that as `private_key`.
-            
-            // Using `der::asn1::OctetString`
             let os = der::asn1::OctetString::new(data).map_err(|_| "Invalid key data")?;
             let der_key = os.to_der().map_err(|_| "Failed to encode OctetString")?;
             
@@ -324,7 +308,7 @@ impl KeyObject {
              match pki.to_der() {
                 Ok(der) => Ok(Self {
                     key_type: KeyType::Private,
-                    asymmetric_key_type: alg_type,
+                    asymmetric_key_type: resolved_alg_type,
                     data: der,
                     dh_prime: None,
                     dh_generator: None,
@@ -374,6 +358,46 @@ impl KeyObject {
                         let bit_string = der::asn1::BitStringRef::from_bytes(pub_bytes).map_err(|e| e.to_string())?;
                         let spki = spki::SubjectPublicKeyInfo { algorithm: alg_id, subject_public_key: bit_string };
                         return spki.to_der().map_err(|e| e.to_string());
+                    } else if alg_oid == OID_X448 {
+                        let os = der::asn1::OctetString::from_der(pki.private_key).map_err(|e| e.to_string())?;
+                        let seed = os.as_bytes();
+                        if seed.len() != 56 { return Err("Invalid X448 private key length".to_string()); }
+                        let secret = x448::Secret::from_bytes(seed).ok_or_else(|| "Invalid X448 private key".to_string())?;
+                        let public = x448::PublicKey::from(&secret);
+                        let alg_id: spki::AlgorithmIdentifier<der::Any> = spki::AlgorithmIdentifier { oid: OID_X448, parameters: None };
+                        let bit_string = der::asn1::BitStringRef::from_bytes(public.as_bytes()).map_err(|e| e.to_string())?;
+                        let spki = spki::SubjectPublicKeyInfo { algorithm: alg_id, subject_public_key: bit_string };
+                        return spki.to_der().map_err(|e| e.to_string());
+                    } else if alg_oid == OID_EC_PUBLIC_KEY {
+                        if let Ok(sk) = p256::SecretKey::from_pkcs8_der(&self.data) {
+                            return sk.public_key().to_public_key_der().map(|d| d.as_bytes().to_vec()).map_err(|e| e.to_string());
+                        }
+                        if let Ok(sk) = p384::SecretKey::from_pkcs8_der(&self.data) {
+                            return sk.public_key().to_public_key_der().map(|d| d.as_bytes().to_vec()).map_err(|e| e.to_string());
+                        }
+                        if let Ok(sk) = p521::SecretKey::from_pkcs8_der(&self.data) {
+                            return sk.public_key().to_public_key_der().map(|d| d.as_bytes().to_vec()).map_err(|e| e.to_string());
+                        }
+                        if let Ok(sk) = k256::SecretKey::from_pkcs8_der(&self.data) {
+                            return sk.public_key().to_public_key_der().map(|d| d.as_bytes().to_vec()).map_err(|e| e.to_string());
+                        }
+                    } else if alg_oid == OID_ML_KEM_512 || alg_oid == OID_ML_KEM_768 || alg_oid == OID_ML_KEM_1024 {
+                        // FIPS 203 Section 7.2: dk = dk_PKE (384*k) || ek (384*k + 32) || H(ek) (32) || z (32)
+                        let dk_raw = self.export(KeyFormat::Raw)?;
+                        let ek_bytes: Vec<u8> = if alg_oid == OID_ML_KEM_512 {
+                            if dk_raw.len() != 1632 { return Err("Invalid ML-KEM-512 dk length".to_string()); }
+                            dk_raw[768..1568].to_vec()
+                        } else if alg_oid == OID_ML_KEM_768 {
+                            if dk_raw.len() != 2400 { return Err("Invalid ML-KEM-768 dk length".to_string()); }
+                            dk_raw[1152..2336].to_vec()
+                        } else {
+                            if dk_raw.len() != 3168 { return Err("Invalid ML-KEM-1024 dk length".to_string()); }
+                            dk_raw[1536..3104].to_vec()
+                        };
+                        let alg_id: spki::AlgorithmIdentifier<der::Any> = spki::AlgorithmIdentifier { oid: alg_oid, parameters: None };
+                        let bit_string = der::asn1::BitStringRef::from_bytes(&ek_bytes).map_err(|e| e.to_string())?;
+                        let spki = spki::SubjectPublicKeyInfo { algorithm: alg_id, subject_public_key: bit_string };
+                        return spki.to_der().map_err(|e| e.to_string());
                     } else if alg_oid == OID_RSA_ENCRYPTION {
                         if let Ok(priv_k) = rsa::RsaPrivateKey::from_pkcs8_der(&self.data) {
                              // Wait, from_pkcs8_der returns RsaPrivateKey.
@@ -397,7 +421,18 @@ impl KeyObject {
             KeyFormat::Raw => {
                 // Extract raw bits
                 match self.asymmetric_key_type {
-                     AsymmetricKeyType::Ed25519 | AsymmetricKeyType::X25519 | AsymmetricKeyType::Ed448 | AsymmetricKeyType::X448 | AsymmetricKeyType::MlKem | AsymmetricKeyType::MlDsa => {
+                     AsymmetricKeyType::Ed25519
+                     | AsymmetricKeyType::X25519
+                     | AsymmetricKeyType::Ed448
+                     | AsymmetricKeyType::X448
+                     | AsymmetricKeyType::MlKem
+                     | AsymmetricKeyType::MlKem512
+                     | AsymmetricKeyType::MlKem768
+                     | AsymmetricKeyType::MlKem1024
+                     | AsymmetricKeyType::MlDsa
+                     | AsymmetricKeyType::MlDsa44
+                     | AsymmetricKeyType::MlDsa65
+                     | AsymmetricKeyType::MlDsa87 => {
                          if self.key_type == KeyType::Public {
                              // Extract from SPKI
                              let spki = SubjectPublicKeyInfoRef::from_der(&self.data).map_err(|e| e.to_string())?;
@@ -573,6 +608,12 @@ pub extern "C" fn rn_crypto_key_object_new_from_raw(data: *const u8, len: usize,
         9 => AsymmetricKeyType::Hmac,
         10 => AsymmetricKeyType::Hkdf,
         11 => AsymmetricKeyType::Pbkdf2,
+        13 => AsymmetricKeyType::MlKem512,
+        14 => AsymmetricKeyType::MlKem768,
+        15 => AsymmetricKeyType::MlKem1024,
+        16 => AsymmetricKeyType::MlDsa44,
+        17 => AsymmetricKeyType::MlDsa65,
+        18 => AsymmetricKeyType::MlDsa87,
         _ => return std::ptr::null_mut(),
     };
 
